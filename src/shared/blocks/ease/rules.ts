@@ -71,6 +71,13 @@ export function blobHex(feature: string): string | undefined {
   return row ? BLOB_HEX[row.color] : undefined;
 }
 
+export const WRONG_VIEW_HINT: Record<Feature, string> = {
+  后拉链: '后拉链请点背面这张',
+  前拉链: '前拉链请点正面这张',
+  小扣子: '小扣子请点正面这张',
+  套头: '套头请点正面或侧面',
+};
+
 export function featuresForView(view: View): Feature[] {
   return RULES.filter((row) => row.allowedViews.includes(view)).map(
     (row) => row.feature

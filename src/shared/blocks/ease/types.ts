@@ -62,3 +62,8 @@ export type Report = {
   viewsUsed: View[];
   findings: Finding[];
 };
+
+export type ActivePane =
+  | { view: 'front' }
+  | { view: 'back' }
+  | { view: 'side'; sideIndex: SideIndex };
