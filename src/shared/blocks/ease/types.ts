@@ -20,10 +20,22 @@ export type Photos = {
   sides: string[];
 };
 
+export const EMPTY_PHOTOS: Photos = {
+  front: null,
+  back: null,
+  sides: [],
+};
+
 export type Session = {
   photos: Photos;
   source: Source | null;
   marks: Mark[];
+};
+
+export const EMPTY_SESSION: Session = {
+  photos: EMPTY_PHOTOS,
+  source: null,
+  marks: [],
 };
 
 export type RuleRow = {

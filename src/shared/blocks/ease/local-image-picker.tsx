@@ -1,0 +1,73 @@
+'use client';
+
+import { useRef, type ChangeEvent } from 'react';
+import { toast } from 'sonner';
+
+import { Button } from '@/shared/components/ui/button';
+
+type LocalImagePickerProps = {
+  capture?: 'environment';
+  accept?: string;
+  label: string;
+  onPicked: (objectUrl: string) => void;
+};
+
+function decodeImage(url: string) {
+  return new Promise<void>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error('decode'));
+    image.src = url;
+  });
+}
+
+export function LocalImagePicker({
+  capture,
+  accept = 'image/*',
+  label,
+  onPicked,
+}: LocalImagePickerProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('请选一张照片');
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      await decodeImage(objectUrl);
+    } catch {
+      URL.revokeObjectURL(objectUrl);
+      toast.error('请改用相册里的 JPG');
+      return;
+    }
+
+    onPicked(objectUrl);
+  };
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        capture={capture}
+        className="sr-only"
+        onChange={onChange}
+      />
+      <Button
+        type="button"
+        className="h-14 min-h-14 flex-1 text-[20px]"
+        onClick={() => inputRef.current?.click()}
+      >
+        {label}
+      </Button>
+    </>
+  );
+}
