@@ -13,8 +13,8 @@ const photosWithSide: Photos = {
   sides: ['/ease/side.jpg'],
 };
 
-function mark(feature: Feature, view: View): Mark {
-  return { feature, view, x: 0.5, y: 0.5 };
+function mark(feature: Feature, view: View, points = [{ x: 0.5, y: 0.5 }]): Mark {
+  return { feature, view, points };
 }
 
 type Case = {
@@ -33,7 +33,7 @@ const cases: Case[] = [
   },
   {
     name: 'unknown feature ignored',
-    marks: [{ feature: '领口' as Feature, view: 'front', x: 0, y: 0 }],
+    marks: [{ feature: '领口' as Feature, view: 'front', points: [{ x: 0, y: 0 }] }],
     photos: photosBoth,
     expect: null,
   },
@@ -50,7 +50,9 @@ const cases: Case[] = [
     expect: {
       title: 'hard',
       viewsUsed: ['front', 'back'],
-      findings: [{ feature: '后拉链', difficulty: '难', view: 'back' }],
+      findings: [
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 3 },
+      ],
     },
   },
   {
@@ -61,8 +63,8 @@ const cases: Case[] = [
       title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        { feature: '后拉链', difficulty: '难', view: 'back' },
-        { feature: '小扣子', difficulty: '难', view: 'front' },
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 3 },
+        { feature: '小扣子', difficulty: '难', view: 'front', count: 1 },
       ],
     },
   },
@@ -73,7 +75,7 @@ const cases: Case[] = [
     expect: {
       title: 'mid',
       viewsUsed: ['front', 'back', 'side'],
-      findings: [{ feature: '套头', difficulty: '中', view: 'side' }],
+      findings: [{ feature: '套头', difficulty: '中', view: 'side', count: 8 }],
     },
   },
   {
@@ -88,9 +90,27 @@ const cases: Case[] = [
       title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        { feature: '后拉链', difficulty: '难', view: 'back' },
-        { feature: '前拉链', difficulty: '中', view: 'front' },
-        { feature: '小扣子', difficulty: '难', view: 'front' },
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 3 },
+        { feature: '前拉链', difficulty: '中', view: 'front', count: 3 },
+        { feature: '小扣子', difficulty: '难', view: 'front', count: 1 },
+      ],
+    },
+  },
+  {
+    name: 'open front drops 套头',
+    marks: [
+      mark('小扣子', 'front', [
+        { x: 0.5, y: 0.3 },
+        { x: 0.5, y: 0.5 },
+      ]),
+      mark('套头', 'front'),
+    ],
+    photos: photosBoth,
+    expect: {
+      title: 'hard',
+      viewsUsed: ['front', 'back'],
+      findings: [
+        { feature: '小扣子', difficulty: '难', view: 'front', count: 2 },
       ],
     },
   },

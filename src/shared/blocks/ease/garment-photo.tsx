@@ -2,23 +2,20 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
-import { blobHex } from './rules';
-import type { Feature, Mark } from './types';
+import { GarmentOverlay } from './garment-overlay';
+import { hitTestMark } from './shapes';
+import type { Feature, Mark, Point } from './types';
 
 type GarmentPhotoProps = {
   src: string;
   marks: Mark[];
   interactive: boolean;
   onBlankTap?: (x: number, y: number) => void;
-  onBlobTap?: (feature: Feature) => void;
+  onShapeTap?: (feature: Feature, pointIndex: number) => void;
 };
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
-}
-
-export function blobSizePx(width: number, height: number) {
-  return Math.max(44, Math.min(width, height) * 0.12);
 }
 
 export function GarmentPhoto({
@@ -26,7 +23,7 @@ export function GarmentPhoto({
   marks,
   interactive,
   onBlankTap,
-  onBlobTap,
+  onShapeTap,
 }: GarmentPhotoProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -50,8 +47,6 @@ export function GarmentPhoto({
     };
   }, [src]);
 
-  const sizePx = blobSizePx(box.w, box.h);
-
   const onClick = (event: MouseEvent<HTMLImageElement>) => {
     if (!interactive) return;
     const img = imgRef.current;
@@ -59,27 +54,30 @@ export function GarmentPhoto({
     const rect = img.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    const x = clamp01((event.clientX - rect.left) / rect.width);
-    const y = clamp01((event.clientY - rect.top) / rect.height);
-    const size = blobSizePx(rect.width, rect.height);
+    const point: Point = {
+      x: clamp01((event.clientX - rect.left) / rect.width),
+      y: clamp01((event.clientY - rect.top) / rect.height),
+    };
 
-    let nearest: Mark | null = null;
-    let nearestDist = Infinity;
+    let nearest: { feature: Feature; pointIndex: number; distance: number } | null =
+      null;
     for (const mark of marks) {
-      const dx = (mark.x - x) * rect.width;
-      const dy = (mark.y - y) * rect.height;
-      const distance = Math.hypot(dx, dy);
-      if (distance < size / 2 && distance < nearestDist) {
-        nearest = mark;
-        nearestDist = distance;
+      const hit = hitTestMark(mark, point, rect.width, rect.height);
+      if (!hit) continue;
+      if (!nearest || hit.distance < nearest.distance) {
+        nearest = {
+          feature: mark.feature,
+          pointIndex: hit.pointIndex,
+          distance: hit.distance,
+        };
       }
     }
 
     if (nearest) {
-      onBlobTap?.(nearest.feature);
+      onShapeTap?.(nearest.feature, nearest.pointIndex);
       return;
     }
-    onBlankTap?.(x, y);
+    onBlankTap?.(point.x, point.y);
   };
 
   return (
@@ -91,21 +89,9 @@ export function GarmentPhoto({
         className="h-auto w-full"
         onClick={onClick}
       />
-      {marks.map((mark) => (
-        <div
-          key={mark.feature}
-          aria-hidden
-          className="pointer-events-none absolute rounded-full"
-          style={{
-            left: `${mark.x * 100}%`,
-            top: `${mark.y * 100}%`,
-            width: sizePx,
-            height: sizePx,
-            transform: 'translate(-50%, -50%)',
-            backgroundColor: blobHex(mark.feature) ?? '#c62828',
-          }}
-        />
-      ))}
+      {box.w > 0 && box.h > 0 ? (
+        <GarmentOverlay marks={marks} width={box.w} height={box.h} />
+      ) : null}
     </div>
   );
 }

@@ -5,13 +5,18 @@ export type View = 'front' | 'back' | 'side';
 export type SideIndex = 0 | 1 | 2;
 export type Source = 'camera' | 'album' | 'example';
 export type Step = 1 | 2 | 3;
+export type ShapeKind = 'line' | 'dots' | 'ring';
+
+export type Point = {
+  x: number;
+  y: number;
+};
 
 export type Mark = {
   feature: Feature;
   view: View;
   sideIndex?: SideIndex;
-  x: number;
-  y: number;
+  points: Point[];
 };
 
 export type Photos = {
@@ -49,6 +54,7 @@ export type Finding = {
   feature: Feature;
   difficulty: Difficulty;
   view: View;
+  count: number;
 };
 
 export type Report = {

@@ -1,5 +1,6 @@
 import { getRule, sanitizeMarks } from '@/shared/blocks/ease/rules';
 import type { DetectPhotoInput } from '@/shared/blocks/ease/detect-types';
+import { parsePoints } from '@/shared/blocks/ease/shapes';
 import type { Feature, Mark, SideIndex, View } from '@/shared/blocks/ease/types';
 import { respData, respErr } from '@/shared/lib/resp';
 
@@ -20,13 +21,23 @@ const MARK_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['feature', 'view', 'sideIndex', 'x', 'y'],
+        required: ['feature', 'view', 'sideIndex', 'points'],
         properties: {
           feature: { type: 'string', enum: FEATURES },
           view: { type: 'string', enum: VIEWS },
           sideIndex: { type: 'integer', enum: [0, 1, 2] },
-          x: { type: 'number' },
-          y: { type: 'number' },
+          points: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['x', 'y'],
+              properties: {
+                x: { type: 'number' },
+                y: { type: 'number' },
+              },
+            },
+          },
         },
       },
     },
@@ -96,12 +107,13 @@ function parseMarks(raw: unknown, photos: DetectPhotoInput[]): Mark[] {
         (row.view !== 'side' || photo.sideIndex === sideIndex)
     );
     if (!matchesPhoto) continue;
+    const points = parsePoints((row as { points?: unknown }).points);
+    if (points.length === 0) continue;
     marks.push({
       feature: row.feature,
       view: row.view,
       sideIndex,
-      x: Number(row.x),
-      y: Number(row.y),
+      points,
     });
   }
   return sanitizeMarks(marks);
@@ -134,15 +146,19 @@ export async function POST(request: Request) {
 
   const userContent: Array<
     | { type: 'text'; text: string }
-    | { type: 'image_url'; image_url: { url: string; detail: 'low' } }
+    | { type: 'image_url'; image_url: { url: string; detail: 'high' } }
   > = [
     {
       type: 'text',
       text: [
-        'Locate dressing-difficulty features on these photos of one elderly woman\'s top.',
-        'Features: 后拉链 (back zipper), 前拉链 (front zipper), 小扣子 (small buttons), 套头 (pullover neck opening).',
-        'At most one mark per feature. Omit a feature if it is not visible.',
-        'x,y are the feature center in 0..1 of THAT image (origin top-left).',
+        "Trace dressing-difficulty features on these photos of one elderly woman's top.",
+        'Coordinates are 0..1 of THAT image, origin top-left.',
+        '后拉链: a NARROW polyline on the zipper TAPE only, 4-8 points from the pull at the TOP down to the stop. Follow the teeth, not a region.',
+        '前拉链: same, narrow polyline on the FRONT zipper tape.',
+        '小扣子: the center of EACH round button on the placket, 1-12 points neck to hem. Never place buttons on the zipper line unless they really are buttons.',
+        '套头: ONLY if this is a closed pullover (head goes through, no front opening). Trace the neck HOLE tightly as a small oval in the top 20% of the image. Never cover chest, lapels, or shoulders.',
+        'If the garment opens in front (buttons or a front zipper), OMIT 套头.',
+        'At most one object per feature. Omit a feature if it is not clearly visible.',
         '后拉链 only on BACK. 前拉链 and 小扣子 only on FRONT. 套头 on FRONT or SIDE.',
         'sideIndex is 0 unless view is side (then 0/1/2 matching SIDE 1/2/3).',
         labels.join('\n'),
@@ -155,7 +171,7 @@ export async function POST(request: Request) {
       type: 'image_url',
       image_url: {
         url: `data:${photo.mimeType};base64,${photo.imageBase64}`,
-        detail: 'low',
+        detail: 'high',
       },
     });
   }
@@ -171,7 +187,7 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           model,
-          max_tokens: 800,
+          max_tokens: 1600,
           response_format: {
             type: 'json_schema',
             json_schema: {
@@ -184,7 +200,7 @@ export async function POST(request: Request) {
             {
               role: 'system',
               content:
-                'You mark garment features for a dressing-difficulty tool. Return JSON only.',
+                'You trace only what is visible. Zippers are thin tapes. Buttons are separate round fasteners. Pullover is a small neck hole, never a chest polygon. Omit 套头 on open-front jackets. Return JSON only.',
             },
             { role: 'user', content: userContent },
           ],

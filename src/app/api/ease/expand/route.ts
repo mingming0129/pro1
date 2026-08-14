@@ -1,4 +1,5 @@
-import { getRule } from '@/shared/blocks/ease/rules';
+import { getRule, markCenter } from '@/shared/blocks/ease/rules';
+import { parsePoints, shapeKind } from '@/shared/blocks/ease/shapes';
 import type { Difficulty, Feature, Mark, View } from '@/shared/blocks/ease/types';
 import { respData, respErr } from '@/shared/lib/resp';
 
@@ -60,6 +61,7 @@ type FindingIn = {
   why: string;
   tailor: string;
   after: string;
+  count: number;
 };
 
 function parseBody(raw: unknown): {
@@ -96,6 +98,7 @@ function parseBody(raw: unknown): {
       why: String(row.why ?? '').slice(0, 80),
       tailor: String(row.tailor ?? '').slice(0, 80),
       after: String(row.after ?? '').slice(0, 80),
+      count: Math.max(1, Math.round(Number((row as { count?: unknown }).count) || 1)),
     });
   }
 
@@ -105,11 +108,12 @@ function parseBody(raw: unknown): {
       if (!item || typeof item !== 'object') continue;
       const mark = item as Mark;
       if (!isFeature(mark.feature) || !isView(mark.view)) continue;
+      const points = parsePoints(mark.points);
+      if (points.length === 0) continue;
       marks.push({
         feature: mark.feature,
         view: mark.view,
-        x: Number(mark.x),
-        y: Number(mark.y),
+        points,
       });
     }
   }
@@ -162,9 +166,17 @@ export async function POST(request: Request) {
   const lang = parsed.locale === 'en' ? 'English' : '简体中文';
   const lines = parsed.findings.map((finding) => {
     const mark = parsed.marks.find((item) => item.feature === finding.feature);
-    const spot = mark ? place(mark.x, mark.y) : finding.view;
+    const center = mark ? markCenter(mark) : null;
+    const spot = center ? place(center.x, center.y) : finding.view;
+    const kind = shapeKind(finding.feature);
+    const extra =
+      kind === 'dots'
+        ? `${mark?.points.length ?? finding.count} buttons`
+        : kind === 'line'
+          ? `zipper line, ${mark?.points.length ?? 0} points`
+          : `neck ring, ${mark?.points.length ?? 0} points`;
     return [
-      `- ${finding.feature} (${finding.difficulty}) on ${finding.view} at ${spot}`,
+      `- ${finding.feature} (${finding.difficulty}) on ${finding.view} at ${spot}, ${extra}`,
       `  why: ${finding.why}`,
       `  tailor: ${finding.tailor}`,
       `  after: ${finding.after}`,

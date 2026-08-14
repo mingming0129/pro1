@@ -127,6 +127,9 @@ export function EaseReport({
               >
                 {t(`features.${finding.feature}`)} ·{' '}
                 {t(`difficulty.${finding.difficulty}`)}
+                {finding.feature === '小扣子' && finding.count > 0
+                  ? ` · ${t('buttonCount', { n: finding.count })}`
+                  : null}
               </Badge>
               <p>{t('onView', { view: viewName(finding.view) })}</p>
               <p>

@@ -3,10 +3,18 @@ import type {
   Feature,
   Mark,
   Photos,
+  Point,
   Report,
   RuleRow,
   View,
 } from './types';
+import {
+  centroid,
+  clamp01,
+  defaultRing,
+  parsePoints,
+  shapeKind,
+} from './shapes';
 
 export const FEATURE_ORDER: Feature[] = ['后拉链', '前拉链', '小扣子', '套头'];
 
@@ -67,30 +75,116 @@ function viewsUsedFromPhotos(photos: Photos): View[] {
   return views;
 }
 
+function dedupePoints(points: Point[], minGap: number) {
+  const kept: Point[] = [];
+  for (const point of points) {
+    const tooClose = kept.some(
+      (other) =>
+        Math.hypot(other.x - point.x, other.y - point.y) < minGap
+    );
+    if (!tooClose) kept.push(point);
+  }
+  return kept;
+}
+
+function limitPoints(points: Point[], max: number) {
+  if (points.length <= max) return points;
+  if (max <= 1) return points.slice(0, 1);
+  return Array.from({ length: max }, (_, index) => {
+    const at = Math.round((index * (points.length - 1)) / (max - 1));
+    return points[at];
+  });
+}
+
+function normalizePoints(feature: Feature, points: Point[]) {
+  const kind = shapeKind(feature);
+  const clamped = points.map((point) => ({
+    x: clamp01(point.x),
+    y: clamp01(point.y),
+  }));
+  if (kind === 'dots') {
+    return limitPoints(
+      dedupePoints(
+        [...clamped].sort((a, b) => a.y - b.y || a.x - b.x),
+        0.03
+      ),
+      12
+    );
+  }
+  if (kind === 'line') {
+    const line = limitPoints(
+      [...clamped].sort((a, b) => a.y - b.y || a.x - b.x),
+      8
+    );
+    if (line.length === 1) {
+      const point = line[0];
+      return [
+        { x: point.x, y: clamp01(point.y - 0.08) },
+        point,
+        { x: point.x, y: clamp01(point.y + 0.16) },
+      ];
+    }
+    return line;
+  }
+  if (clamped.length < 4) {
+    const center = centroid(clamped);
+    return defaultRing(center.x, center.y);
+  }
+  const xs = clamped.map((point) => point.x);
+  const ys = clamped.map((point) => point.y);
+  const boxW = Math.max(...xs) - Math.min(...xs);
+  const boxH = Math.max(...ys) - Math.min(...ys);
+  if (boxW > 0.22 || boxH > 0.22) {
+    return defaultRing(centroid(clamped).x, centroid(clamped).y);
+  }
+  return limitPoints(clamped, 12);
+}
+
+function coercePoints(mark: Mark & { x?: number; y?: number }): Point[] {
+  const fromList = parsePoints(mark.points);
+  if (fromList.length > 0) return fromList;
+  if (Number.isFinite(mark.x) && Number.isFinite(mark.y)) {
+    return [{ x: clamp01(mark.x), y: clamp01(mark.y) }];
+  }
+  return [];
+}
+
 function acceptedMarks(marks: Mark[]): Map<Feature, Mark> {
   const accepted = new Map<Feature, Mark>();
   for (const mark of marks) {
     const rule = getRule(mark.feature);
     if (!rule) continue;
     if (!rule.allowedViews.includes(mark.view)) continue;
-    accepted.set(mark.feature, mark);
+    const points = normalizePoints(mark.feature, coercePoints(mark));
+    if (points.length === 0) continue;
+    const next: Mark = {
+      feature: mark.feature,
+      view: mark.view,
+      sideIndex: mark.view === 'side' ? mark.sideIndex : undefined,
+      points,
+    };
+    const prev = accepted.get(mark.feature);
+    if (prev && shapeKind(mark.feature) === 'dots' && prev.view === next.view) {
+      accepted.set(mark.feature, {
+        ...prev,
+        points: normalizePoints(mark.feature, [...prev.points, ...next.points]),
+      });
+      continue;
+    }
+    accepted.set(mark.feature, next);
+  }
+  if (accepted.has('前拉链') || accepted.has('小扣子')) {
+    accepted.delete('套头');
   }
   return accepted;
 }
 
-function clamp01(value: number) {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(1, Math.max(0, value));
+export function sanitizeMarks(input: Mark[]): Mark[] {
+  return Array.from(acceptedMarks(input).values());
 }
 
-export function sanitizeMarks(input: Mark[]): Mark[] {
-  const cleaned: Mark[] = input.map((mark) => ({
-    ...mark,
-    x: clamp01(mark.x),
-    y: clamp01(mark.y),
-    sideIndex: mark.view === 'side' ? mark.sideIndex : undefined,
-  }));
-  return Array.from(acceptedMarks(cleaned).values());
+export function markCenter(mark: Mark): Point {
+  return centroid(mark.points);
 }
 
 export function mergeReport(marks: Mark[], photos: Photos): Report | null {
@@ -103,6 +197,7 @@ export function mergeReport(marks: Mark[], photos: Photos): Report | null {
         feature: row.feature,
         difficulty: row.difficulty,
         view: mark.view,
+        count: mark.points.length,
       },
     ];
   });
