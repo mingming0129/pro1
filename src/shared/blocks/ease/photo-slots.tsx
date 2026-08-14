@@ -12,6 +12,7 @@ type PhotoSlotsProps = {
   onBack: (url: string, source: Source) => void;
   onAddSide: (url: string, source: Source) => void;
   onRemoveSide: (index: number) => void;
+  onUseExample: () => void;
 };
 
 function SlotPreview({ src }: { src: string }) {
@@ -51,6 +52,7 @@ export function PhotoSlots({
   onBack,
   onAddSide,
   onRemoveSide,
+  onUseExample,
 }: PhotoSlotsProps) {
   const canAddSide = photos.sides.length < 3;
 
@@ -91,6 +93,15 @@ export function PhotoSlots({
           </div>
         ) : null}
       </section>
+
+      <Button
+        type="button"
+        variant="outline"
+        className="h-14 min-h-14 w-full text-[20px]"
+        onClick={onUseExample}
+      >
+        用示例衣服
+      </Button>
     </div>
   );
 }

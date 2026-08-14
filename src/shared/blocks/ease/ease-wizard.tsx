@@ -10,20 +10,28 @@ import {
   ToggleGroupItem,
 } from '@/shared/components/ui/toggle-group';
 
-import { EaseReport } from './ease-report';
+import { EaseCompare, EaseReport } from './ease-report';
 import { GarmentPhoto } from './garment-photo';
+import {
+  availablePanes,
+  marksForSessionPane,
+  paneKey,
+  paneLabel,
+  paneSrc,
+  parsePaneKey,
+} from './panes';
 import { PhotoSlots } from './photo-slots';
 import {
   featuresForView,
   getRule,
   mergeReport,
-  VIEW_LABEL,
   WRONG_VIEW_HINT,
 } from './rules';
 import {
   EMPTY_SESSION,
   type ActivePane,
   type Feature,
+  type Mark,
   type Photos,
   type Session,
   type SideIndex,
@@ -50,49 +58,12 @@ function missingPhotoHint(photos: Photos) {
   return missing.join('，');
 }
 
-function availablePanes(photos: Photos): ActivePane[] {
-  const panes: ActivePane[] = [];
-  if (photos.front) panes.push({ view: 'front' });
-  if (photos.back) panes.push({ view: 'back' });
-  photos.sides.forEach((_, index) => {
-    panes.push({ view: 'side', sideIndex: index as SideIndex });
-  });
-  return panes;
-}
-
-function paneKey(pane: ActivePane) {
-  return pane.view === 'side' ? `side-${pane.sideIndex}` : pane.view;
-}
-
-function paneLabel(pane: ActivePane) {
-  if (pane.view === 'side') return `侧面${pane.sideIndex + 1}`;
-  return VIEW_LABEL[pane.view];
-}
-
-function paneSrc(photos: Photos, pane: ActivePane) {
-  if (pane.view === 'front') return photos.front;
-  if (pane.view === 'back') return photos.back;
-  return photos.sides[pane.sideIndex] ?? null;
-}
-
-function marksForPane(session: Session, pane: ActivePane) {
-  if (pane.view !== 'side') {
-    return session.marks.filter((mark) => mark.view === pane.view);
-  }
-  return session.marks.filter(
-    (mark) => mark.view === 'side' && mark.sideIndex === pane.sideIndex
-  );
-}
-
-function parsePaneKey(value: string): ActivePane | null {
-  if (value === 'front' || value === 'back') return { view: value };
-  if (value.startsWith('side-')) {
-    const index = Number(value.slice(5));
-    if (index === 0 || index === 1 || index === 2) {
-      return { view: 'side', sideIndex: index };
-    }
-  }
-  return null;
+function emptySession(): Session {
+  return {
+    photos: { front: null, back: null, sides: [] },
+    source: null,
+    marks: [],
+  };
 }
 
 function EaseWizardFallback() {
@@ -199,6 +170,35 @@ function EaseWizardInner() {
     setStep(2);
   };
 
+  const startOver = () => {
+    revokePhotos(session.photos);
+    setSession(emptySession());
+    setActivePane({ view: 'front' });
+    setSelectedFeature(null);
+    setStep(1);
+  };
+
+  const loadExample = async () => {
+    try {
+      const response = await fetch('/ease/demo-jacket/session.json');
+      if (!response.ok) throw new Error('missing demo');
+      const data = (await response.json()) as {
+        photos: Photos;
+        marks: Mark[];
+      };
+      revokePhotos(session.photos);
+      setSession({
+        photos: data.photos,
+        source: 'example',
+        marks: data.marks,
+      });
+      setSelectedFeature(null);
+      setStep(3);
+    } catch {
+      toast.error('示例衣服暂时不能用');
+    }
+  };
+
   const onPaneChange = (value: string) => {
     const pane = parsePaneKey(value);
     if (!pane) return;
@@ -252,7 +252,10 @@ function EaseWizardInner() {
   if (step === 3 && report) {
     return (
       <div className="pb-8">
-        <EaseReport report={report} />
+        <EaseCompare photos={session.photos} marks={session.marks} />
+        <div className="mt-6">
+          <EaseReport report={report} />
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -260,6 +263,13 @@ function EaseWizardInner() {
           onClick={() => setStep(2)}
         >
           上一步
+        </Button>
+        <Button
+          type="button"
+          className="mt-3 h-14 min-h-14 w-full text-[20px]"
+          onClick={startOver}
+        >
+          再看一件
         </Button>
       </div>
     );
@@ -293,7 +303,7 @@ function EaseWizardInner() {
         <div className="mt-4 overflow-hidden rounded-xl border border-border">
           <GarmentPhoto
             src={photoSrc}
-            marks={marksForPane(session, activePane)}
+            marks={marksForSessionPane(session, activePane)}
             interactive
             onBlankTap={onBlankTap}
             onBlobTap={onBlobTap}
@@ -359,6 +369,7 @@ function EaseWizardInner() {
           onBack={onBack}
           onAddSide={onAddSide}
           onRemoveSide={onRemoveSide}
+          onUseExample={loadExample}
         />
       </div>
       <div className="sticky bottom-0 -mx-4 mt-8 bg-background px-4 py-4">
