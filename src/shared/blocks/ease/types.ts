@@ -43,22 +43,16 @@ export type RuleRow = {
   difficulty: Difficulty;
   color: BlobColor;
   allowedViews: View[];
-  why: string;
-  tailor: string;
-  after: string;
 };
 
 export type Finding = {
   feature: Feature;
   difficulty: Difficulty;
   view: View;
-  why: string;
-  tailor: string;
-  after: string;
 };
 
 export type Report = {
-  title: '穿脱偏难' | '穿脱一般';
+  title: 'hard' | 'mid';
   viewsUsed: View[];
   findings: Finding[];
 };

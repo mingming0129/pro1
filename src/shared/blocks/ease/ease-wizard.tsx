@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ErrorBoundary } from '@/shared/blocks/common';
@@ -16,7 +17,6 @@ import {
   availablePanes,
   marksForSessionPane,
   paneKey,
-  paneLabel,
   paneSrc,
   parsePaneKey,
 } from './panes';
@@ -25,7 +25,6 @@ import {
   featuresForView,
   getRule,
   mergeReport,
-  WRONG_VIEW_HINT,
 } from './rules';
 import {
   EMPTY_SESSION,
@@ -51,11 +50,14 @@ function revokePhotos(photos: Photos) {
   photos.sides.forEach(revokeIfBlob);
 }
 
-function missingPhotoHint(photos: Photos) {
+function missingPhotoHint(
+  photos: Photos,
+  labels: { front: string; back: string; join: string }
+) {
   const missing: string[] = [];
-  if (!photos.front) missing.push('还要拍正面');
-  if (!photos.back) missing.push('还要拍背面');
-  return missing.join('，');
+  if (!photos.front) missing.push(labels.front);
+  if (!photos.back) missing.push(labels.back);
+  return missing.join(labels.join);
 }
 
 function emptySession(): Session {
@@ -67,22 +69,24 @@ function emptySession(): Session {
 }
 
 function EaseWizardFallback() {
+  const t = useTranslations('pages.ease');
   return (
     <div className="space-y-4">
-      <p className="text-[28px] leading-tight font-semibold">出了点问题</p>
-      <p className="text-[18px] leading-relaxed">请再试一次</p>
+      <p className="text-[28px] leading-tight font-semibold">{t('crashTitle')}</p>
+      <p className="text-[18px] leading-relaxed">{t('crashBody')}</p>
       <Button
         type="button"
         className="h-14 min-h-14 w-full text-[20px]"
         onClick={() => window.location.reload()}
       >
-        重新开始
+        {t('crashRetry')}
       </Button>
     </div>
   );
 }
 
 function EaseWizardInner() {
+  const t = useTranslations('pages.ease');
   const [step, setStep] = useState<Step>(1);
   const [session, setSession] = useState<Session>(EMPTY_SESSION);
   const [activePane, setActivePane] = useState<ActivePane>({ view: 'front' });
@@ -195,7 +199,7 @@ function EaseWizardInner() {
       setSelectedFeature(null);
       setStep(3);
     } catch {
-      toast.error('示例衣服暂时不能用');
+      toast.error(t('exampleFailed'));
     }
   };
 
@@ -211,12 +215,12 @@ function EaseWizardInner() {
 
   const onBlankTap = (x: number, y: number) => {
     if (!selectedFeature) {
-      toast.error('先点下面的按钮');
+      toast.error(t('needFeature'));
       return;
     }
     const rule = getRule(selectedFeature);
     if (!rule?.allowedViews.includes(activePane.view)) {
-      toast.error(WRONG_VIEW_HINT[selectedFeature]);
+      toast.error(t(`wrongView.${selectedFeature}`));
       return;
     }
     setSession((current) => ({
@@ -243,7 +247,11 @@ function EaseWizardInner() {
   };
 
   const canCollectNext = Boolean(session.photos.front && session.photos.back);
-  const collectHint = missingPhotoHint(session.photos);
+  const collectHint = missingPhotoHint(session.photos, {
+    front: t('needFront'),
+    back: t('needBack'),
+    join: t('needJoin'),
+  });
   const panes = availablePanes(session.photos);
   const photoSrc = paneSrc(session.photos, activePane);
   const allowedFeatures = featuresForView(activePane.view);
@@ -262,14 +270,14 @@ function EaseWizardInner() {
           className="mt-8 h-14 min-h-14 w-full text-[20px]"
           onClick={() => setStep(2)}
         >
-          上一步
+          {t('back')}
         </Button>
         <Button
           type="button"
           className="mt-3 h-14 min-h-14 w-full text-[20px]"
           onClick={startOver}
         >
-          再看一件
+          {t('again')}
         </Button>
       </div>
     );
@@ -278,9 +286,9 @@ function EaseWizardInner() {
   if (step === 2 && photoSrc) {
     return (
       <div className="pb-8">
-        <h1 className="text-[28px] leading-tight font-semibold">点出难穿的地方</h1>
+        <h1 className="text-[28px] leading-tight font-semibold">{t('markTitle')}</h1>
         <p className="mt-4 text-[18px] leading-relaxed">
-          先选下面的按钮，再点照片。后拉链点背面。
+          {t('markHint')}
         </p>
         <ToggleGroup
           type="single"
@@ -296,7 +304,9 @@ function EaseWizardInner() {
               value={paneKey(pane)}
               className="min-h-14 flex-1 rounded-md border text-[20px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
-              {paneLabel(pane)}
+              {pane.view === 'side'
+                ? t('slots.sideN', { n: pane.sideIndex + 1 })
+                : t(`views.${pane.view}`)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -323,7 +333,7 @@ function EaseWizardInner() {
               value={feature}
               className="min-h-14 flex-1 rounded-md border text-[20px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
-              {feature}
+              {t(`features.${feature}`)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -334,11 +344,11 @@ function EaseWizardInner() {
             disabled={session.marks.length === 0}
             onClick={() => setStep(3)}
           >
-            看报告
+            {t('seeReport')}
           </Button>
           {session.marks.length === 0 ? (
             <p className="mt-3 text-center text-[18px] leading-relaxed">
-              先点出拉链或扣子
+              {t('needMark')}
             </p>
           ) : null}
           <Button
@@ -347,7 +357,7 @@ function EaseWizardInner() {
             className="mt-3 h-14 min-h-14 w-full text-[20px]"
             onClick={() => setStep(1)}
           >
-            上一步
+            {t('back')}
           </Button>
         </div>
       </div>
@@ -357,10 +367,10 @@ function EaseWizardInner() {
   return (
     <div className="pb-8">
       <h1 className="text-[28px] leading-tight font-semibold">
-        这件衣服好不好穿？
+        {t('title')}
       </h1>
       <p className="mt-4 text-[18px] leading-relaxed">
-        正面、背面都要拍。侧面可以不拍。衣服铺平，拉链或扣子对着镜头。
+        {t('hint')}
       </p>
       <div className="mt-8">
         <PhotoSlots
@@ -379,7 +389,7 @@ function EaseWizardInner() {
           disabled={!canCollectNext}
           onClick={goToMarkStep}
         >
-          下一步
+          {t('next')}
         </Button>
         {collectHint ? (
           <p className="mt-3 text-center text-[18px] leading-relaxed">

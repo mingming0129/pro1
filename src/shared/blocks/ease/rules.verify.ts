@@ -48,18 +48,9 @@ const cases: Case[] = [
     marks: [mark('后拉链', 'back')],
     photos: photosBoth,
     expect: {
-      title: '穿脱偏难',
+      title: 'hard',
       viewsUsed: ['front', 'back'],
-      findings: [
-        {
-          feature: '后拉链',
-          difficulty: '难',
-          view: 'back',
-          why: '手要伸到背后才能拉上',
-          tailor: '改到前面，或加一根大拉环',
-          after: '不用把手伸到背后',
-        },
-      ],
+      findings: [{ feature: '后拉链', difficulty: '难', view: 'back' }],
     },
   },
   {
@@ -67,25 +58,11 @@ const cases: Case[] = [
     marks: [mark('小扣子', 'front'), mark('后拉链', 'back')],
     photos: photosBoth,
     expect: {
-      title: '穿脱偏难',
+      title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        {
-          feature: '后拉链',
-          difficulty: '难',
-          view: 'back',
-          why: '手要伸到背后才能拉上',
-          tailor: '改到前面，或加一根大拉环',
-          after: '不用把手伸到背后',
-        },
-        {
-          feature: '小扣子',
-          difficulty: '难',
-          view: 'front',
-          why: '扣眼小，手指不灵活就扣不上',
-          tailor: '换成大扣或磁吸扣',
-          after: '对准就能合上',
-        },
+        { feature: '后拉链', difficulty: '难', view: 'back' },
+        { feature: '小扣子', difficulty: '难', view: 'front' },
       ],
     },
   },
@@ -94,18 +71,9 @@ const cases: Case[] = [
     marks: [mark('套头', 'front'), mark('套头', 'side')],
     photos: photosWithSide,
     expect: {
-      title: '穿脱一般',
+      title: 'mid',
       viewsUsed: ['front', 'back', 'side'],
-      findings: [
-        {
-          feature: '套头',
-          difficulty: '中',
-          view: 'side',
-          why: '胳膊要抬过头顶才能套进去',
-          tailor: '改成开襟',
-          after: '不用把头钻进领口',
-        },
-      ],
+      findings: [{ feature: '套头', difficulty: '中', view: 'side' }],
     },
   },
   {
@@ -117,33 +85,12 @@ const cases: Case[] = [
     ],
     photos: photosBoth,
     expect: {
-      title: '穿脱偏难',
+      title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        {
-          feature: '后拉链',
-          difficulty: '难',
-          view: 'back',
-          why: '手要伸到背后才能拉上',
-          tailor: '改到前面，或加一根大拉环',
-          after: '不用把手伸到背后',
-        },
-        {
-          feature: '前拉链',
-          difficulty: '中',
-          view: 'front',
-          why: '拉头小，手指不好捏',
-          tailor: '加大拉环',
-          after: '手指轻轻一拉就能开合',
-        },
-        {
-          feature: '小扣子',
-          difficulty: '难',
-          view: 'front',
-          why: '扣眼小，手指不灵活就扣不上',
-          tailor: '换成大扣或磁吸扣',
-          after: '对准就能合上',
-        },
+        { feature: '后拉链', difficulty: '难', view: 'back' },
+        { feature: '前拉链', difficulty: '中', view: 'front' },
+        { feature: '小扣子', difficulty: '难', view: 'front' },
       ],
     },
   },

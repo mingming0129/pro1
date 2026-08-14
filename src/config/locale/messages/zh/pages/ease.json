@@ -1,0 +1,88 @@
+{
+  "title": "这件衣服好不好穿？",
+  "hint": "正面、背面都要拍。侧面可以不拍。衣服铺平，拉链或扣子对着镜头。",
+  "camera": "拍照",
+  "album": "相册",
+  "example": "用示例衣服",
+  "next": "下一步",
+  "back": "上一步",
+  "seeReport": "看报告",
+  "needMark": "先点出拉链或扣子",
+  "needFeature": "先点下面的按钮",
+  "again": "再看一件",
+  "markTitle": "点出难穿的地方",
+  "markHint": "先选下面的按钮，再点照片。后拉链点背面。",
+  "crashTitle": "出了点问题",
+  "crashBody": "请再试一次",
+  "crashRetry": "重新开始",
+  "exampleFailed": "示例衣服暂时不能用",
+  "needFront": "还要拍正面",
+  "needBack": "还要拍背面",
+  "needJoin": "，",
+  "viewJoin": "、",
+  "seen": "已看{views}",
+  "alterHeading": "建议裁缝怎么改",
+  "onView": "在{view}",
+  "whyLabel": "为什么：{text}",
+  "tailorLabel": "建议裁缝：{text}",
+  "afterLabel": "改完后：{text}",
+  "slots": {
+    "front": "正面（必填）",
+    "back": "背面（必填）",
+    "side": "侧面（可选）",
+    "sideN": "侧面{n}",
+    "addSide": "加一张侧面",
+    "removeSide": "删除这张侧面"
+  },
+  "views": {
+    "front": "正面",
+    "back": "背面",
+    "side": "侧面"
+  },
+  "features": {
+    "后拉链": "后拉链",
+    "前拉链": "前拉链",
+    "小扣子": "小扣子",
+    "套头": "套头"
+  },
+  "difficulty": {
+    "难": "难",
+    "中": "中"
+  },
+  "titles": {
+    "hard": "穿脱偏难",
+    "mid": "穿脱一般"
+  },
+  "wrongView": {
+    "后拉链": "后拉链请点背面这张",
+    "前拉链": "前拉链请点正面这张",
+    "小扣子": "小扣子请点正面这张",
+    "套头": "套头请点正面或侧面"
+  },
+  "errors": {
+    "notImage": "请选一张照片",
+    "heic": "请改用相册里的 JPG"
+  },
+  "rules": {
+    "后拉链": {
+      "why": "手要伸到背后才能拉上",
+      "tailor": "改到前面，或加一根大拉环",
+      "after": "不用把手伸到背后"
+    },
+    "前拉链": {
+      "why": "拉头小，手指不好捏",
+      "tailor": "加大拉环",
+      "after": "手指轻轻一拉就能开合"
+    },
+    "小扣子": {
+      "why": "扣眼小，手指不灵活就扣不上",
+      "tailor": "换成大扣或磁吸扣",
+      "after": "对准就能合上"
+    },
+    "套头": {
+      "why": "胳膊要抬过头顶才能套进去",
+      "tailor": "改成开襟",
+      "after": "不用把头钻进领口"
+    }
+  }
+}

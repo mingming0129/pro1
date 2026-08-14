@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Badge } from '@/shared/components/ui/badge';
 import {
   Card,
@@ -10,8 +12,8 @@ import {
 
 import { GarmentPhoto } from './garment-photo';
 import { marksForPane } from './panes';
-import { BLOB_HEX, VIEW_LABEL } from './rules';
-import type { Mark, Photos, Report } from './types';
+import { BLOB_HEX } from './rules';
+import type { Mark, Photos, Report, View } from './types';
 
 function CompareFrame({
   label,
@@ -39,19 +41,23 @@ export function EaseCompare({
   photos: Photos;
   marks: Mark[];
 }) {
+  const t = useTranslations('pages.ease');
+
+  const sideLabel = (index: number) => t('slots.sideN', { n: index + 1 });
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {photos.front ? (
           <CompareFrame
-            label="正面"
+            label={t('views.front')}
             src={photos.front}
             marks={marksForPane(marks, { view: 'front' })}
           />
         ) : null}
         {photos.back ? (
           <CompareFrame
-            label="背面"
+            label={t('views.back')}
             src={photos.back}
             marks={marksForPane(marks, { view: 'back' })}
           />
@@ -62,7 +68,7 @@ export function EaseCompare({
           {photos.sides.map((src, index) => (
             <CompareFrame
               key={`${src}-${index}`}
-              label={`侧面${index + 1}`}
+              label={sideLabel(index)}
               src={src}
               marks={marksForPane(marks, {
                 view: 'side',
@@ -77,16 +83,25 @@ export function EaseCompare({
 }
 
 export function EaseReport({ report }: { report: Report }) {
+  const t = useTranslations('pages.ease');
+  const viewName = (view: View) => t(`views.${view}`);
+
   return (
     <Card className="gap-4 py-4">
       <CardHeader className="px-4">
-        <CardTitle className="text-[28px] leading-tight">{report.title}</CardTitle>
+        <CardTitle className="text-[28px] leading-tight">
+          {t(`titles.${report.title}`)}
+        </CardTitle>
         <p className="text-[18px] leading-relaxed">
-          已看{report.viewsUsed.map((view) => VIEW_LABEL[view]).join('、')}
+          {t('seen', {
+            views: report.viewsUsed
+              .map((view) => viewName(view))
+              .join(t('viewJoin')),
+          })}
         </p>
       </CardHeader>
       <CardContent className="space-y-6 px-4 text-[18px] leading-relaxed">
-        <p>建议裁缝怎么改</p>
+        <p>{t('alterHeading')}</p>
         {report.findings.map((finding) => {
           const color = finding.difficulty === '难' ? 'red' : 'yellow';
           return (
@@ -98,12 +113,21 @@ export function EaseReport({ report }: { report: Report }) {
                   color: color === 'red' ? '#ffffff' : '#111111',
                 }}
               >
-                {finding.feature} · {finding.difficulty}
+                {t(`features.${finding.feature}`)} ·{' '}
+                {t(`difficulty.${finding.difficulty}`)}
               </Badge>
-              <p>在{VIEW_LABEL[finding.view]}</p>
-              <p>为什么：{finding.why}</p>
-              <p>建议裁缝：{finding.tailor}</p>
-              <p>改完后：{finding.after}</p>
+              <p>{t('onView', { view: viewName(finding.view) })}</p>
+              <p>
+                {t('whyLabel', { text: t(`rules.${finding.feature}.why`) })}
+              </p>
+              <p>
+                {t('tailorLabel', {
+                  text: t(`rules.${finding.feature}.tailor`),
+                })}
+              </p>
+              <p>
+                {t('afterLabel', { text: t(`rules.${finding.feature}.after`) })}
+              </p>
             </div>
           );
         })}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
 
@@ -31,15 +33,16 @@ function SlotPickers({
 }: {
   onPicked: (url: string, source: Source) => void;
 }) {
+  const t = useTranslations('pages.ease');
   return (
     <div className="mt-3 flex gap-3">
       <LocalImagePicker
         capture="environment"
-        label="拍照"
+        label={t('camera')}
         onPicked={(url) => onPicked(url, 'camera')}
       />
       <LocalImagePicker
-        label="相册"
+        label={t('album')}
         onPicked={(url) => onPicked(url, 'album')}
       />
     </div>
@@ -54,27 +57,28 @@ export function PhotoSlots({
   onRemoveSide,
   onUseExample,
 }: PhotoSlotsProps) {
+  const t = useTranslations('pages.ease');
   const canAddSide = photos.sides.length < 3;
 
   return (
     <div className="space-y-8">
       <section>
-        <Label className="text-[18px] leading-relaxed">正面（必填）</Label>
+        <Label className="text-[18px] leading-relaxed">{t('slots.front')}</Label>
         <SlotPickers onPicked={onFront} />
         {photos.front ? <SlotPreview src={photos.front} /> : null}
       </section>
 
       <section>
-        <Label className="text-[18px] leading-relaxed">背面（必填）</Label>
+        <Label className="text-[18px] leading-relaxed">{t('slots.back')}</Label>
         <SlotPickers onPicked={onBack} />
         {photos.back ? <SlotPreview src={photos.back} /> : null}
       </section>
 
       <section>
-        <Label className="text-[18px] leading-relaxed">侧面（可选）</Label>
+        <Label className="text-[18px] leading-relaxed">{t('slots.side')}</Label>
         {photos.sides.map((src, index) => (
           <div key={`${src}-${index}`} className="mt-3">
-            <p className="text-[18px]">侧面{index + 1}</p>
+            <p className="text-[18px]">{t('slots.sideN', { n: index + 1 })}</p>
             <SlotPreview src={src} />
             <Button
               type="button"
@@ -82,13 +86,13 @@ export function PhotoSlots({
               className="mt-3 h-14 min-h-14 w-full text-[20px]"
               onClick={() => onRemoveSide(index)}
             >
-              删除这张侧面
+              {t('slots.removeSide')}
             </Button>
           </div>
         ))}
         {canAddSide ? (
           <div className="mt-3">
-            <p className="text-[18px] leading-relaxed">加一张侧面</p>
+            <p className="text-[18px] leading-relaxed">{t('slots.addSide')}</p>
             <SlotPickers onPicked={onAddSide} />
           </div>
         ) : null}
@@ -100,7 +104,7 @@ export function PhotoSlots({
         className="h-14 min-h-14 w-full text-[20px]"
         onClick={onUseExample}
       >
-        用示例衣服
+        {t('example')}
       </Button>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ChangeEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Button } from '@/shared/components/ui/button';
@@ -27,6 +28,7 @@ export function LocalImagePicker({
   label,
   onPicked,
 }: LocalImagePickerProps) {
+  const t = useTranslations('pages.ease');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -35,7 +37,7 @@ export function LocalImagePicker({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('请选一张照片');
+      toast.error(t('errors.notImage'));
       return;
     }
 
@@ -44,7 +46,7 @@ export function LocalImagePicker({
       await decodeImage(objectUrl);
     } catch {
       URL.revokeObjectURL(objectUrl);
-      toast.error('请改用相册里的 JPG');
+      toast.error(t('errors.heic'));
       return;
     }
 

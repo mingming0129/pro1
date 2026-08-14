@@ -1,4 +1,3 @@
-import { VIEW_LABEL } from './rules';
 import type { ActivePane, Mark, Photos, Session, SideIndex } from './types';
 
 export function availablePanes(photos: Photos): ActivePane[] {
@@ -13,11 +12,6 @@ export function availablePanes(photos: Photos): ActivePane[] {
 
 export function paneKey(pane: ActivePane) {
   return pane.view === 'side' ? `side-${pane.sideIndex}` : pane.view;
-}
-
-export function paneLabel(pane: ActivePane) {
-  if (pane.view === 'side') return `侧面${pane.sideIndex + 1}`;
-  return VIEW_LABEL[pane.view];
 }
 
 export function paneSrc(photos: Photos, pane: ActivePane) {

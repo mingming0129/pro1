@@ -1,0 +1,88 @@
+{
+  "title": "Is this top easy to put on?",
+  "hint": "Take the front and the back. Sides are optional. Lay the garment flat so zippers or buttons face the camera.",
+  "camera": "Take photo",
+  "album": "Album",
+  "example": "Use sample top",
+  "next": "Next",
+  "back": "Back",
+  "seeReport": "See report",
+  "needMark": "Tap a zipper or button first",
+  "needFeature": "Tap a button below first",
+  "again": "Try another top",
+  "markTitle": "Tap the hard spots",
+  "markHint": "Choose a button below, then tap the photo. Back zippers go on the back photo.",
+  "crashTitle": "Something went wrong",
+  "crashBody": "Please try again",
+  "crashRetry": "Start over",
+  "exampleFailed": "The sample top is not available right now",
+  "needFront": "Still need the front",
+  "needBack": "Still need the back",
+  "needJoin": ", ",
+  "viewJoin": ", ",
+  "seen": "Checked {views}",
+  "alterHeading": "What a tailor can change",
+  "onView": "On the {view}",
+  "whyLabel": "Why it’s hard: {text}",
+  "tailorLabel": "Ask the tailor: {text}",
+  "afterLabel": "After the change: {text}",
+  "slots": {
+    "front": "Front (required)",
+    "back": "Back (required)",
+    "side": "Side (optional)",
+    "sideN": "Side {n}",
+    "addSide": "Add a side photo",
+    "removeSide": "Remove this side photo"
+  },
+  "views": {
+    "front": "front",
+    "back": "back",
+    "side": "side"
+  },
+  "features": {
+    "后拉链": "Back zipper",
+    "前拉链": "Front zipper",
+    "小扣子": "Small buttons",
+    "套头": "Pullover"
+  },
+  "difficulty": {
+    "难": "Hard",
+    "中": "Medium"
+  },
+  "titles": {
+    "hard": "Hard to put on",
+    "mid": "A bit awkward"
+  },
+  "wrongView": {
+    "后拉链": "Tap the back zipper on the back photo",
+    "前拉链": "Tap the front zipper on the front photo",
+    "小扣子": "Tap the small buttons on the front photo",
+    "套头": "Tap the pullover on the front or side photo"
+  },
+  "errors": {
+    "notImage": "Please choose a photo",
+    "heic": "Please use a JPG from the album"
+  },
+  "rules": {
+    "后拉链": {
+      "why": "You have to reach behind your back to zip it",
+      "tailor": "Move the zipper to the front, or add a large pull",
+      "after": "No need to reach behind your back"
+    },
+    "前拉链": {
+      "why": "The pull is small and hard to pinch",
+      "tailor": "Add a larger pull",
+      "after": "A light pull opens and closes it"
+    },
+    "小扣子": {
+      "why": "The holes are small if fingers are stiff",
+      "tailor": "Switch to large buttons or magnetic snaps",
+      "after": "Line them up and they close"
+    },
+    "套头": {
+      "why": "Arms have to lift over the head",
+      "tailor": "Change it to an open front",
+      "after": "No need to pull it over the head"
+    }
+  }
+}

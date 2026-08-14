@@ -10,12 +10,6 @@ import type {
 
 export const FEATURE_ORDER: Feature[] = ['后拉链', '前拉链', '小扣子', '套头'];
 
-export const VIEW_LABEL: Record<View, string> = {
-  front: '正面',
-  back: '背面',
-  side: '侧面',
-};
-
 export const BLOB_HEX: Record<BlobColor, string> = {
   red: '#c62828',
   yellow: '#f9a825',
@@ -27,36 +21,24 @@ export const RULES: RuleRow[] = [
     difficulty: '难',
     color: 'red',
     allowedViews: ['back'],
-    why: '手要伸到背后才能拉上',
-    tailor: '改到前面，或加一根大拉环',
-    after: '不用把手伸到背后',
   },
   {
     feature: '前拉链',
     difficulty: '中',
     color: 'yellow',
     allowedViews: ['front'],
-    why: '拉头小，手指不好捏',
-    tailor: '加大拉环',
-    after: '手指轻轻一拉就能开合',
   },
   {
     feature: '小扣子',
     difficulty: '难',
     color: 'red',
     allowedViews: ['front'],
-    why: '扣眼小，手指不灵活就扣不上',
-    tailor: '换成大扣或磁吸扣',
-    after: '对准就能合上',
   },
   {
     feature: '套头',
     difficulty: '中',
     color: 'yellow',
     allowedViews: ['front', 'side'],
-    why: '胳膊要抬过头顶才能套进去',
-    tailor: '改成开襟',
-    after: '不用把头钻进领口',
   },
 ];
 
@@ -70,13 +52,6 @@ export function blobHex(feature: string): string | undefined {
   const row = getRule(feature);
   return row ? BLOB_HEX[row.color] : undefined;
 }
-
-export const WRONG_VIEW_HINT: Record<Feature, string> = {
-  后拉链: '后拉链请点背面这张',
-  前拉链: '前拉链请点正面这张',
-  小扣子: '小扣子请点正面这张',
-  套头: '套头请点正面或侧面',
-};
 
 export function featuresForView(view: View): Feature[] {
   return RULES.filter((row) => row.allowedViews.includes(view)).map(
@@ -113,9 +88,6 @@ export function mergeReport(marks: Mark[], photos: Photos): Report | null {
         feature: row.feature,
         difficulty: row.difficulty,
         view: mark.view,
-        why: row.why,
-        tailor: row.tailor,
-        after: row.after,
       },
     ];
   });
@@ -127,7 +99,7 @@ export function mergeReport(marks: Mark[], photos: Photos): Report | null {
   const hasHard = findings.some((item) => item.difficulty === '难');
 
   return {
-    title: hasHard ? '穿脱偏难' : '穿脱一般',
+    title: hasHard ? 'hard' : 'mid',
     viewsUsed: viewsUsedFromPhotos(photos),
     findings,
   };
