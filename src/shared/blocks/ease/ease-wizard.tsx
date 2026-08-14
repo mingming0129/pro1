@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ErrorBoundary } from '@/shared/blocks/common';
@@ -11,7 +11,13 @@ import {
   ToggleGroupItem,
 } from '@/shared/components/ui/toggle-group';
 
+import { detectMarks } from './detect-client';
 import { EaseCompare, EaseReport } from './ease-report';
+import {
+  EMPTY_EXTRAS,
+  expandReport,
+  type ReportExtras,
+} from './expand-client';
 import { GarmentPhoto } from './garment-photo';
 import {
   availablePanes,
@@ -87,10 +93,14 @@ function EaseWizardFallback() {
 
 function EaseWizardInner() {
   const t = useTranslations('pages.ease');
+  const locale = useLocale();
   const [step, setStep] = useState<Step>(1);
   const [session, setSession] = useState<Session>(EMPTY_SESSION);
   const [activePane, setActivePane] = useState<ActivePane>({ view: 'front' });
   const [selectedFeature, setSelectedFeature] = useState<Feature | null>(null);
+  const [detecting, setDetecting] = useState(false);
+  const [extras, setExtras] = useState<ReportExtras>(EMPTY_EXTRAS);
+  const expandId = useRef(0);
   const photosRef = useRef(session.photos);
   photosRef.current = session.photos;
 
@@ -168,17 +178,66 @@ function EaseWizardInner() {
     });
   };
 
-  const goToMarkStep = () => {
-    setActivePane({ view: 'front' });
-    setSelectedFeature(null);
-    setStep(2);
+  const requestExpand = async (marks: Mark[], photos: Photos) => {
+    const reportNow = mergeReport(marks, photos);
+    if (!reportNow) {
+      setExtras(EMPTY_EXTRAS);
+      return;
+    }
+    const id = ++expandId.current;
+    setExtras(EMPTY_EXTRAS);
+    try {
+      const next = await expandReport({
+        locale,
+        title: reportNow.title,
+        findings: reportNow.findings.map((finding) => ({
+          ...finding,
+          why: t(`rules.${finding.feature}.why`),
+          tailor: t(`rules.${finding.feature}.tailor`),
+          after: t(`rules.${finding.feature}.after`),
+        })),
+        marks,
+      });
+      if (id !== expandId.current) return;
+      setExtras(next);
+    } catch {
+      if (id !== expandId.current) return;
+      setExtras(EMPTY_EXTRAS);
+    }
+  };
+
+  const goToReport = () => {
+    setStep(3);
+    void requestExpand(session.marks, session.photos);
+  };
+
+  const goToMarkStep = async () => {
+    setDetecting(true);
+    try {
+      const marks = await detectMarks(session.photos);
+      setSession((current) => ({ ...current, marks }));
+      if (marks.length === 0) {
+        toast.error(t('detectEmpty'));
+      }
+    } catch {
+      toast.error(t('detectFailed'));
+      setSession((current) => ({ ...current, marks: [] }));
+    } finally {
+      setDetecting(false);
+      setActivePane({ view: 'front' });
+      setSelectedFeature(null);
+      setStep(2);
+    }
   };
 
   const startOver = () => {
+    expandId.current += 1;
     revokePhotos(session.photos);
     setSession(emptySession());
     setActivePane({ view: 'front' });
     setSelectedFeature(null);
+    setDetecting(false);
+    setExtras(EMPTY_EXTRAS);
     setStep(1);
   };
 
@@ -198,6 +257,7 @@ function EaseWizardInner() {
       });
       setSelectedFeature(null);
       setStep(3);
+      void requestExpand(data.marks, data.photos);
     } catch {
       toast.error(t('exampleFailed'));
     }
@@ -257,18 +317,32 @@ function EaseWizardInner() {
   const allowedFeatures = featuresForView(activePane.view);
   const report = mergeReport(session.marks, session.photos);
 
+  if (detecting) {
+    return (
+      <div className="pb-8">
+        <h1 className="text-[28px] leading-tight font-semibold">
+          {t('detecting')}
+        </h1>
+      </div>
+    );
+  }
+
   if (step === 3 && report) {
     return (
       <div className="pb-8">
         <EaseCompare photos={session.photos} marks={session.marks} />
         <div className="mt-6">
-          <EaseReport report={report} />
+          <EaseReport report={report} extras={extras} />
         </div>
         <Button
           type="button"
           variant="outline"
           className="mt-8 h-14 min-h-14 w-full text-[20px]"
-          onClick={() => setStep(2)}
+            onClick={() => {
+              expandId.current += 1;
+              setExtras(EMPTY_EXTRAS);
+              setStep(2);
+            }}
         >
           {t('back')}
         </Button>
@@ -342,7 +416,7 @@ function EaseWizardInner() {
             type="button"
             className="h-14 min-h-14 w-full text-[20px]"
             disabled={session.marks.length === 0}
-            onClick={() => setStep(3)}
+            onClick={goToReport}
           >
             {t('seeReport')}
           </Button>
@@ -386,7 +460,7 @@ function EaseWizardInner() {
         <Button
           type="button"
           className="h-14 min-h-14 w-full text-[20px]"
-          disabled={!canCollectNext}
+          disabled={!canCollectNext || detecting}
           onClick={goToMarkStep}
         >
           {t('next')}

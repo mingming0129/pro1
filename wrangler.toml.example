@@ -24,7 +24,7 @@ enabled = true
 [vars]
 # app
 NEXT_PUBLIC_APP_URL = "http://localhost:3000"
-NEXT_PUBLIC_APP_NAME = "Your App Name"
+NEXT_PUBLIC_APP_NAME = "穿的顺"
 
 # theme
 NEXT_PUBLIC_THEME = "default"

@@ -2,10 +2,10 @@
   "header": {
     "id": "header",
     "brand": {
-      "title": "ShipAny Two",
+      "title": "穿的顺",
       "logo": {
         "src": "/logo.png",
-        "alt": "ShipAny Two",
+        "alt": "穿的顺",
         "width": 100,
         "height": 100
       },
@@ -113,11 +113,11 @@
   "footer": {
     "id": "footer",
     "brand": {
-      "title": "ShipAny Two",
-      "description": "ShipAny is a NextJS boilerplate for building AI SaaS startups. Ship Fast with a variety of templates and components.",
+      "title": "穿的顺",
+      "description": "See if a top is easy to put on, then get a short tailor task list.",
       "logo": {
         "src": "/logo.png",
-        "alt": "ShipAny Two",
+        "alt": "穿的顺",
         "width": 1024,
         "height": 1024
       },

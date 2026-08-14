@@ -1,10 +1,10 @@
 {
   "header": {
     "brand": {
-      "title": "ShipAny Two",
+      "title": "穿的顺",
       "logo": {
         "src": "/logo.png",
-        "alt": "ShipAny Two"
+        "alt": "穿的顺"
       },
       "url": "/admin"
     },

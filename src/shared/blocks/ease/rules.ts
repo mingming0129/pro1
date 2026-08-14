@@ -78,6 +78,21 @@ function acceptedMarks(marks: Mark[]): Map<Feature, Mark> {
   return accepted;
 }
 
+function clamp01(value: number) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+export function sanitizeMarks(input: Mark[]): Mark[] {
+  const cleaned: Mark[] = input.map((mark) => ({
+    ...mark,
+    x: clamp01(mark.x),
+    y: clamp01(mark.y),
+    sideIndex: mark.view === 'side' ? mark.sideIndex : undefined,
+  }));
+  return Array.from(acceptedMarks(cleaned).values());
+}
+
 export function mergeReport(marks: Mark[], photos: Photos): Report | null {
   const accepted = acceptedMarks(marks);
   const findings = RULES.flatMap((row) => {

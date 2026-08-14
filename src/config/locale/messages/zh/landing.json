@@ -2,10 +2,10 @@
   "header": {
     "id": "header",
     "brand": {
-      "title": "ShipAny Two",
+      "title": "穿的顺",
       "logo": {
         "src": "/logo.png",
-        "alt": "ShipAny Two",
+        "alt": "穿的顺",
         "width": 100,
         "height": 100
       },
@@ -113,11 +113,11 @@
   "footer": {
     "id": "footer",
     "brand": {
-      "title": "ShipAny Two",
-      "description": "ShipAny 是专为 AI SaaS 创业项目打造的 NextJS 模板。丰富模板与组件，极速交付你的产品。",
+      "title": "穿的顺",
+      "description": "看看这件上衣好不好穿，给裁缝一张短任务单。",
       "logo": {
         "src": "/logo.png",
-        "alt": "ShipAny Two",
+        "alt": "穿的顺",
         "width": 100,
         "height": 100
       },

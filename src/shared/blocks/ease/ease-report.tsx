@@ -13,7 +13,8 @@ import {
 import { GarmentPhoto } from './garment-photo';
 import { marksForPane } from './panes';
 import { BLOB_HEX } from './rules';
-import type { Mark, Photos, Report, View } from './types';
+import type { ReportExtras } from './expand-client';
+import type { Feature, Mark, Photos, Report, View } from './types';
 
 function CompareFrame({
   label,
@@ -82,9 +83,16 @@ export function EaseCompare({
   );
 }
 
-export function EaseReport({ report }: { report: Report }) {
+export function EaseReport({
+  report,
+  extras,
+}: {
+  report: Report;
+  extras?: ReportExtras;
+}) {
   const t = useTranslations('pages.ease');
   const viewName = (view: View) => t(`views.${view}`);
+  const extraFor = (feature: Feature) => extras?.byFeature[feature];
 
   return (
     <Card className="gap-4 py-4">
@@ -99,11 +107,15 @@ export function EaseReport({ report }: { report: Report }) {
               .join(t('viewJoin')),
           })}
         </p>
+        {extras?.overall ? (
+          <p className="text-[18px] leading-relaxed">{extras.overall}</p>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-6 px-4 text-[18px] leading-relaxed">
         <p>{t('alterHeading')}</p>
         {report.findings.map((finding) => {
           const color = finding.difficulty === '难' ? 'red' : 'yellow';
+          const extra = extraFor(finding.feature);
           return (
             <div key={finding.feature} className="space-y-1">
               <Badge
@@ -128,6 +140,7 @@ export function EaseReport({ report }: { report: Report }) {
               <p>
                 {t('afterLabel', { text: t(`rules.${finding.feature}.after`) })}
               </p>
+              {extra ? <p>{extra}</p> : null}
             </div>
           );
         })}

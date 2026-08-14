@@ -14,7 +14,7 @@ export async function generateMetadata({
   const t = await getTranslations('pages.ease');
 
   return {
-    title: t('title'),
+    title: `${t('title')} · ${envConfigs.app_name}`,
     alternates: {
       canonical:
         locale !== defaultLocale
