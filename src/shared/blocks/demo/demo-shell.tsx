@@ -27,7 +27,7 @@ const demoTokens = {
 } as CSSProperties;
 
 const TABS = [
-  { id: 'new', href: '/demo' },
+  { id: 'new', href: '/' },
   { id: 'history', href: '/demo/history' },
   { id: 'about', href: '/demo/about' },
 ] as const;
@@ -66,7 +66,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
     >
       <header className="print:hidden border-b border-border bg-background/90">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
-          <Link href="/demo" className="flex items-center gap-3 no-underline">
+          <Link href="/" className="flex items-center gap-3 no-underline">
             <span className="font-serif text-xl tracking-wide text-primary">
               {t('brand')}
             </span>
@@ -78,8 +78,8 @@ export function DemoShell({ children }: { children: ReactNode }) {
           <nav className="flex items-center gap-1 text-sm">
             {TABS.map((tab) => {
               const active =
-                tab.href === '/demo'
-                  ? pathname === '/demo' || pathname.endsWith('/demo')
+                tab.href === '/'
+                  ? pathname === '/' || pathname === ''
                   : pathname?.includes(tab.href);
               return (
                 <Link

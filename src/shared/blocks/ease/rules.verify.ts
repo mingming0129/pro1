@@ -51,7 +51,7 @@ const cases: Case[] = [
       title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        { feature: '后拉链', difficulty: '难', view: 'back', count: 3, size: 'ok' },
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 1, size: 'ok' },
       ],
     },
   },
@@ -63,7 +63,7 @@ const cases: Case[] = [
       title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        { feature: '后拉链', difficulty: '难', view: 'back', count: 3, size: 'ok' },
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 1, size: 'ok' },
         { feature: '小扣子', difficulty: '难', view: 'front', count: 1, size: 'ok' },
       ],
     },
@@ -75,7 +75,7 @@ const cases: Case[] = [
     expect: {
       title: 'mid',
       viewsUsed: ['front', 'back', 'side'],
-      findings: [{ feature: '套头', difficulty: '中', view: 'side', count: 8, size: 'ok' }],
+      findings: [{ feature: '套头', difficulty: '中', view: 'side', count: 1, size: 'small' }],
     },
   },
   {
@@ -90,8 +90,8 @@ const cases: Case[] = [
       title: 'hard',
       viewsUsed: ['front', 'back'],
       findings: [
-        { feature: '后拉链', difficulty: '难', view: 'back', count: 3, size: 'ok' },
-        { feature: '前拉链', difficulty: '中', view: 'front', count: 3, size: 'ok' },
+        { feature: '后拉链', difficulty: '难', view: 'back', count: 1, size: 'ok' },
+        { feature: '前拉链', difficulty: '中', view: 'front', count: 1, size: 'ok' },
         { feature: '小扣子', difficulty: '难', view: 'front', count: 1, size: 'ok' },
       ],
     },

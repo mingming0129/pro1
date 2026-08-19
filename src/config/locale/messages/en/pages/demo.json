@@ -66,7 +66,29 @@
   "aiTag": "AI first pass",
   "summaryHard": "May need some help",
   "summaryMid": "Likely manageable alone",
-  "summaryMatch": "Small fasteners and repeated pinch grips are harder for {need}.",
+  "summaryHardBody": "{name} may need someone nearby for this top, especially for lifting the arms, reaching behind, or pinching small parts over and over.",
+  "summaryMidBody": "This top does not ask for a hard reach behind the back. {name} can likely do most steps alone, but small parts are still worth enlarging.",
+  "foundList": "On this garment we marked: {items}.",
+  "wearerIntro": "Wearer: {name}, {age}. {abilities}. Each part below lists the motion, why it is hard, and what to change.",
+  "summaryMatch": "Overall, small fasteners and repeated pinch grips are harder for {need}.",
+  "processTitle": "How putting it on actually goes",
+  "processLead": "Broken down in a typical dressing order. Select a mark on the photos to highlight that part.",
+  "priorityTitle": "What to change first",
+  "priorityLead": "Start with hard motions that also match her limited abilities, then weigh looks and cost.",
+  "taskN": "Task {n}",
+  "hitYes": "This matches a limitation she has now",
+  "hitNo": "Lower burden for her current abilities",
+  "howLabel": "How you put it on",
+  "wearerLabel": "What it means for her",
+  "afterChangeLabel": "After the change",
+  "countButtons": "About {n} buttons on the front, each needing align-and-push.",
+  "countCuffs": "{n} cuff openings visible.",
+  "barWhy": {
+    "fineMotor": "Buttons, a front zipper, or cuffs all need a pinch and an accurate aim.",
+    "shoulder": "A back zipper or pullover needs lifting the arms or reaching behind.",
+    "vision": "Tiny buttonholes and zipper teeth are easy to miss if sight is limited.",
+    "sit": "Reaching back and pulling over the head are harder when sitting."
+  },
   "needFine": "people with limited fine motor skill",
   "needShoulder": "people with limited shoulder range",
   "needBoth": "people with limited hand and shoulder motion",
@@ -85,6 +107,41 @@
     "套头": "Lift arms → pull over the head → tidy",
     "袖口": "Hold the cuff → slide the hand in → tidy"
   },
+  "how": {
+    "后拉链": "After the top is on the shoulders, the hand has to reach behind, find the pull, and zip upward. A small pull or stiff shoulder often leaves it stuck at the waist.",
+    "前拉链": "Line up the two fronts, pinch the pull, mesh the teeth, then zip to the neck. A tiny pull needs two hands.",
+    "小扣子": "Each button is pinch, aim at the hole, and push through. Smaller buttons and more of them mean more repeats.",
+    "套头": "Lift both arms, put the head and shoulders through the neck, then pull the body down. A tight or inelastic neck catches on the head.",
+    "袖口": "Tuck the fingers and push through the cuff. Tight rib cuffs catch on stiff or swollen wrists."
+  },
+  "wearerHit": {
+    "后拉链": "Her limited shoulder range makes a back zipper especially hard to finish alone.",
+    "前拉链": "Her limited fine motor skill makes a small pull hard to pinch and the teeth hard to align.",
+    "小扣子": "Her limited fine motor skill turns a row of small buttons into the longest, easiest-to-give-up step.",
+    "套头": "Her limited shoulder range makes lifting over the head costly; a tight neck adds to that.",
+    "袖口": "Her limited fine motor skill makes a tight cuff a pinch-and-push problem at the wrist."
+  },
+  "wearerOk": {
+    "后拉链": "With typical shoulders, a back zipper is still harder than an open front, but many people can finish it.",
+    "前拉链": "With typical hands, a front zipper is usually easier than a row of small buttons if the pull is large enough.",
+    "小扣子": "With typical hands and large buttons the load is moderate; a long row still takes time.",
+    "套头": "With typical shoulders and a wide neck, a pullover is acceptable; stiff fabric can still scrape.",
+    "袖口": "With typical hands and a loose cuff the effect is small; tight ribs can still catch."
+  },
+  "afterChange": {
+    "后拉链": "Moved to the front or given a large ring, it no longer needs a reach behind the back.",
+    "前拉链": "A larger ring can be pinched with one hand and zipped in one go.",
+    "小扣子": "Large buttons or magnetic snaps close once they line up.",
+    "套头": "An open front or a wider neck removes the need to push the head through.",
+    "袖口": "A wider cuff or a slit lets the hand slide in without scraping a stiff joint."
+  },
+  "buyLong": {
+    "后拉链": "Prefer an open front. If a back zipper is required, pick a large pull and ask to move it to the side or front.",
+    "前拉链": "Choose a large pull or a ring; skip skinny metal tabs.",
+    "小扣子": "Avoid shirt-like rows of tiny buttons. Coat buttons, hidden snaps, or magnets are easier.",
+    "套头": "The neck should pass an adult head easily. Tight turtlenecks are a poor match for limited shoulders.",
+    "袖口": "Choose a loose cuff or a sleeve placket; avoid tight rib hems."
+  },
   "abilityRef": "Ability demand",
   "abilityBars": {
     "fineMotor": "Fine hand work",
@@ -98,9 +155,11 @@
   "buyTitle": "Buying and design notes",
   "limitsTitle": "What AI cannot judge",
   "limits": [
-    "Fabric stretch and real button resistance",
-    "Pain or energy that day",
-    "Whether someone is there to help"
+    "Fabric stretch, real button resistance, and whether a zipper catches",
+    "Pain, swelling, or energy that day",
+    "Whether someone is there to help, and how she usually dresses",
+    "Whether buttons are decorative or a zipper is a fake placket",
+    "How much bulk from layers will tighten the neck and cuffs"
   ],
   "save": "Save report",
   "retry": "Assess again",

@@ -1,8 +1,8 @@
 import type { DetectPhotoInput } from './detect-types';
 import type { Mark, Photos, SideIndex } from './types';
 
-const MAX_EDGE = 1024;
-const JPEG_QUALITY = 0.7;
+const MAX_EDGE = 1536;
+const JPEG_QUALITY = 0.85;
 
 async function urlToJpegBase64(url: string) {
   const response = await fetch(url);

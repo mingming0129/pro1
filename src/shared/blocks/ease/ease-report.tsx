@@ -136,6 +136,7 @@ export function EaseReport({
               <p>
                 {t('whyLabel', { text: t(`rules.${finding.feature}.why`) })}
               </p>
+              <p>{t(`rules.${finding.feature}.detail`)}</p>
               <p>
                 {t('sizeLabel', { size: t(`size.${size}`) })}
               </p>

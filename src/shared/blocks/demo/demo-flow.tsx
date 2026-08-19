@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 import { ErrorBoundary } from '@/shared/blocks/common';
 import { detectMarks } from '@/shared/blocks/ease/detect-client';
-import { featuresForView, mergeReport, sanitizeMarks } from '@/shared/blocks/ease/rules';
+import { featuresForView, mergeReport } from '@/shared/blocks/ease/rules';
 import type {
   Feature,
   Mark,
@@ -136,12 +136,6 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     setReport(null);
   };
 
-  const loadFallback = async () => {
-    const response = await fetch('/demo/session.json');
-    const data = (await response.json()) as { marks: Mark[] };
-    return sanitizeMarks(data.marks);
-  };
-
   const startScan = async () => {
     if (!photos.front || !photos.back) {
       toast.info(t('needBoth'));
@@ -159,24 +153,16 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
 
     let nextMarks: Mark[] = [];
     try {
-      const fallback = await loadFallback();
-      setMarks(fallback);
       nextMarks = await detectMarks(photos);
       if (nextMarks.length === 0) {
-        nextMarks = fallback;
-        toast.info(t('fallbackUsed'));
+        toast.error(ease('detectEmpty'));
       }
     } catch {
-      try {
-        nextMarks = await loadFallback();
-        setMarks(nextMarks);
-        toast.info(t('fallbackUsed'));
-      } catch {
-        nextMarks = [];
-      }
+      nextMarks = [];
+      toast.error(ease('detectFailed'));
     }
 
-    const wait = Math.max(0, 2800 - (Date.now() - started));
+    const wait = Math.max(0, 1600 - (Date.now() - started));
     timersRef.current.timeout = window.setTimeout(() => {
       window.clearInterval(tick);
       timersRef.current.interval = undefined;

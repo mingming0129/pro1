@@ -12,7 +12,6 @@ import type {
 import {
   centroid,
   clamp01,
-  defaultRing,
   parsePoints,
   shapeKind,
 } from './shapes';
@@ -134,30 +133,10 @@ function normalizePoints(feature: Feature, points: Point[]) {
     );
   }
   if (kind === 'line') {
-    const line = limitPoints(
+    return limitPoints(
       [...clamped].sort((a, b) => a.y - b.y || a.x - b.x),
       8
     );
-    if (line.length === 1) {
-      const point = line[0];
-      return [
-        { x: point.x, y: clamp01(point.y - 0.08) },
-        point,
-        { x: point.x, y: clamp01(point.y + 0.16) },
-      ];
-    }
-    return line;
-  }
-  if (clamped.length < 4) {
-    const center = centroid(clamped);
-    return defaultRing(center.x, center.y);
-  }
-  const xs = clamped.map((point) => point.x);
-  const ys = clamped.map((point) => point.y);
-  const boxW = Math.max(...xs) - Math.min(...xs);
-  const boxH = Math.max(...ys) - Math.min(...ys);
-  if (boxW > 0.22 || boxH > 0.22) {
-    return defaultRing(centroid(clamped).x, centroid(clamped).y);
   }
   return limitPoints(clamped, 12);
 }

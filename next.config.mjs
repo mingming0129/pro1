@@ -29,7 +29,14 @@ const nextConfig = {
     ],
   },
   async redirects() {
-    return [];
+    return [
+      { source: '/demo', destination: '/', permanent: false },
+      {
+        source: '/:locale(en|zh)/demo',
+        destination: '/:locale',
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [

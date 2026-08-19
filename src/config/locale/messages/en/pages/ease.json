@@ -75,26 +75,31 @@
   "rules": {
     "后拉链": {
       "why": "You have to reach behind your back to zip it",
+      "detail": "Once the top is on, the hand has to find the pull behind the back and zip up. A stiff shoulder often leaves it at the waist.",
       "tailor": "Move the zipper to the front, or add a large pull",
       "after": "No need to reach behind your back"
     },
     "前拉链": {
       "why": "The pull is small and hard to pinch",
+      "detail": "The two fronts have to line up and the teeth have to mesh before you zip. A skinny pull often needs both hands.",
       "tailor": "Add a larger pull",
       "after": "A light pull opens and closes it"
     },
     "小扣子": {
       "why": "The holes are small if fingers are stiff",
+      "detail": "Each button is pinch, aim, and push. Smaller buttons and more of them mean more repeats.",
       "tailor": "Switch to large buttons or magnetic snaps",
       "after": "Line them up and they close"
     },
     "套头": {
       "why": "Arms have to lift over the head",
-      "tailor": "Change it to an open front",
+      "detail": "Both arms lift so the head and shoulders can pass the neck. A tight or stiff neck catches.",
+      "tailor": "Change it to an open front, or widen the neck",
       "after": "No need to pull it over the head"
     },
     "袖口": {
       "why": "The hand has to squeeze through a tight cuff",
+      "detail": "Fingers tuck in, then push through. Tight ribs catch on a stiff or swollen wrist.",
       "tailor": "Widen the cuff, or add a slit",
       "after": "The hand can slide in"
     }
