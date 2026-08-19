@@ -165,8 +165,15 @@ function normalizePoints(feature: Feature, points: Point[]) {
 function coercePoints(mark: Mark & { x?: number; y?: number }): Point[] {
   const fromList = parsePoints(mark.points);
   if (fromList.length > 0) return fromList;
-  if (Number.isFinite(mark.x) && Number.isFinite(mark.y)) {
-    return [{ x: clamp01(mark.x), y: clamp01(mark.y) }];
+  const x = mark.x;
+  const y = mark.y;
+  if (
+    typeof x === 'number' &&
+    typeof y === 'number' &&
+    Number.isFinite(x) &&
+    Number.isFinite(y)
+  ) {
+    return [{ x: clamp01(x), y: clamp01(y) }];
   }
   return [];
 }
