@@ -10,6 +10,7 @@ type GarmentPhotoProps = {
   src: string;
   marks: Mark[];
   interactive: boolean;
+  overlayColor?: string;
   onBlankTap?: (x: number, y: number) => void;
   onShapeTap?: (feature: Feature, pointIndex: number) => void;
 };
@@ -22,6 +23,7 @@ export function GarmentPhoto({
   src,
   marks,
   interactive,
+  overlayColor,
   onBlankTap,
   onShapeTap,
 }: GarmentPhotoProps) {
@@ -90,7 +92,12 @@ export function GarmentPhoto({
         onClick={onClick}
       />
       {box.w > 0 && box.h > 0 ? (
-        <GarmentOverlay marks={marks} width={box.w} height={box.h} />
+        <GarmentOverlay
+          marks={marks}
+          width={box.w}
+          height={box.h}
+          color={overlayColor}
+        />
       ) : null}
     </div>
   );

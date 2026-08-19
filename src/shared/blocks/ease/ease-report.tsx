@@ -116,6 +116,7 @@ export function EaseReport({
         {report.findings.map((finding) => {
           const color = finding.difficulty === '难' ? 'red' : 'yellow';
           const extra = extraFor(finding.feature);
+          const size = finding.size ?? 'ok';
           return (
             <div key={finding.feature} className="space-y-1">
               <Badge
@@ -134,6 +135,14 @@ export function EaseReport({
               <p>{t('onView', { view: viewName(finding.view) })}</p>
               <p>
                 {t('whyLabel', { text: t(`rules.${finding.feature}.why`) })}
+              </p>
+              <p>
+                {t('sizeLabel', { size: t(`size.${size}`) })}
+              </p>
+              <p>
+                {t('sizeAdjustLabel', {
+                  text: t(`sizeAdjust.${finding.feature}.${size}`),
+                })}
               </p>
               <p>
                 {t('tailorLabel', {

@@ -19,6 +19,7 @@ import {
   type ReportExtras,
 } from './expand-client';
 import { GarmentPhoto } from './garment-photo';
+import { applyFeatureTap, removeMarkPoint } from './mark-input';
 import {
   availablePanes,
   marksForSessionPane,
@@ -29,10 +30,8 @@ import {
 import { PhotoSlots } from './photo-slots';
 import {
   featuresForView,
-  getRule,
   mergeReport,
 } from './rules';
-import { defaultRing, shapeKind, zipperLine } from './shapes';
 import {
   EMPTY_SESSION,
   type ActivePane,
@@ -279,96 +278,31 @@ function EaseWizardInner() {
       toast.error(t('needFeature'));
       return;
     }
-    const rule = getRule(selectedFeature);
-    if (!rule?.allowedViews.includes(activePane.view)) {
-      toast.error(t(`wrongView.${selectedFeature}`));
-      return;
-    }
-    const kind = shapeKind(selectedFeature);
     const sideIndex =
       activePane.view === 'side' ? activePane.sideIndex : undefined;
-    if (kind === 'line') {
-      const existing = session.marks.find(
-        (mark) => mark.feature === selectedFeature
+    setSession((current) => {
+      const result = applyFeatureTap(
+        current.marks,
+        selectedFeature,
+        activePane.view,
+        { x, y },
+        sideIndex
       );
-      if (!existing || existing.points.length >= 2) {
+      if (result.error === 'wrongView') {
+        toast.error(t(`wrongView.${selectedFeature}`));
+        return current;
+      }
+      if (result.zipperStarted) {
         toast.info(t('zipperNext'));
       }
-    }
-    setSession((current) => {
-      const others = current.marks.filter(
-        (mark) => mark.feature !== selectedFeature
-      );
-      const existing = current.marks.find(
-        (mark) => mark.feature === selectedFeature
-      );
-      if (kind === 'dots') {
-        return {
-          ...current,
-          marks: [
-            ...others,
-            {
-              feature: selectedFeature,
-              view: activePane.view,
-              sideIndex,
-              points: [...(existing?.points ?? []), { x, y }],
-            },
-          ],
-        };
-      }
-      if (kind === 'ring') {
-        return {
-          ...current,
-          marks: [
-            ...others,
-            {
-              feature: selectedFeature,
-              view: activePane.view,
-              sideIndex,
-              points: defaultRing(x, y),
-            },
-          ],
-        };
-      }
-      if (!existing || existing.points.length >= 2) {
-        return {
-          ...current,
-          marks: [
-            ...others,
-            {
-              feature: selectedFeature,
-              view: activePane.view,
-              sideIndex,
-              points: [{ x, y }],
-            },
-          ],
-        };
-      }
-      return {
-        ...current,
-        marks: [
-          ...others,
-          {
-            feature: selectedFeature,
-            view: activePane.view,
-            sideIndex,
-            points: zipperLine(existing.points[0], { x, y }),
-          },
-        ],
-      };
+      return { ...current, marks: result.marks };
     });
   };
 
   const onShapeTap = (feature: Feature, pointIndex: number) => {
     setSession((current) => ({
       ...current,
-      marks: current.marks.flatMap((mark) => {
-        if (mark.feature !== feature) return [mark];
-        if (shapeKind(feature) !== 'dots') return [];
-        const points = mark.points.filter((_, index) => index !== pointIndex);
-        if (points.length === 0) return [];
-        return [{ ...mark, points }];
-      }),
+      marks: removeMarkPoint(current.marks, feature, pointIndex),
     }));
   };
 

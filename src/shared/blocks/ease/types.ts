@@ -1,11 +1,12 @@
-export type Feature = '后拉链' | '前拉链' | '小扣子' | '套头';
+export type Feature = '后拉链' | '前拉链' | '小扣子' | '套头' | '袖口';
 export type Difficulty = '难' | '中';
+export type SizeFit = 'small' | 'ok' | 'large';
 export type BlobColor = 'red' | 'yellow';
 export type View = 'front' | 'back' | 'side';
 export type SideIndex = 0 | 1 | 2;
 export type Source = 'camera' | 'album' | 'example';
 export type Step = 1 | 2 | 3;
-export type ShapeKind = 'line' | 'dots' | 'ring';
+export type ShapeKind = 'line' | 'dots' | 'ring' | 'cuffs';
 
 export type Point = {
   x: number;
@@ -17,6 +18,7 @@ export type Mark = {
   view: View;
   sideIndex?: SideIndex;
   points: Point[];
+  size?: SizeFit;
 };
 
 export type Photos = {
@@ -55,6 +57,7 @@ export type Finding = {
   difficulty: Difficulty;
   view: View;
   count: number;
+  size: SizeFit;
 };
 
 export type Report = {

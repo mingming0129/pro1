@@ -6,6 +6,7 @@ import type {
   Point,
   Report,
   RuleRow,
+  SizeFit,
   View,
 } from './types';
 import {
@@ -16,7 +17,13 @@ import {
   shapeKind,
 } from './shapes';
 
-export const FEATURE_ORDER: Feature[] = ['后拉链', '前拉链', '小扣子', '套头'];
+export const FEATURE_ORDER: Feature[] = [
+  '后拉链',
+  '前拉链',
+  '小扣子',
+  '套头',
+  '袖口',
+];
 
 export const BLOB_HEX: Record<BlobColor, string> = {
   red: '#c62828',
@@ -47,6 +54,12 @@ export const RULES: RuleRow[] = [
     difficulty: '中',
     color: 'yellow',
     allowedViews: ['front', 'side'],
+  },
+  {
+    feature: '袖口',
+    difficulty: '中',
+    color: 'yellow',
+    allowedViews: ['front', 'back', 'side'],
   },
 ];
 
@@ -111,6 +124,15 @@ function normalizePoints(feature: Feature, points: Point[]) {
       12
     );
   }
+  if (kind === 'cuffs') {
+    return limitPoints(
+      dedupePoints(
+        [...clamped].sort((a, b) => a.x - b.x || a.y - b.y),
+        0.08
+      ),
+      2
+    );
+  }
   if (kind === 'line') {
     const line = limitPoints(
       [...clamped].sort((a, b) => a.y - b.y || a.x - b.x),
@@ -157,17 +179,24 @@ function acceptedMarks(marks: Mark[]): Map<Feature, Mark> {
     if (!rule.allowedViews.includes(mark.view)) continue;
     const points = normalizePoints(mark.feature, coercePoints(mark));
     if (points.length === 0) continue;
+    const kind = shapeKind(mark.feature);
     const next: Mark = {
       feature: mark.feature,
       view: mark.view,
       sideIndex: mark.view === 'side' ? mark.sideIndex : undefined,
       points,
+      size: parseSize(mark.size),
     };
     const prev = accepted.get(mark.feature);
-    if (prev && shapeKind(mark.feature) === 'dots' && prev.view === next.view) {
+    if (
+      prev &&
+      (kind === 'dots' || kind === 'cuffs') &&
+      prev.view === next.view
+    ) {
       accepted.set(mark.feature, {
         ...prev,
         points: normalizePoints(mark.feature, [...prev.points, ...next.points]),
+        size: parseSize(next.size) ?? parseSize(prev.size),
       });
       continue;
     }
@@ -179,8 +208,42 @@ function acceptedMarks(marks: Mark[]): Map<Feature, Mark> {
   return accepted;
 }
 
+export function parseSize(raw: unknown): SizeFit | undefined {
+  if (raw === 'small' || raw === 'ok' || raw === 'large') return raw;
+  return undefined;
+}
+
+function ringSpan(points: Point[]) {
+  if (points.length === 0) return 0;
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  return Math.max(
+    Math.max(...xs) - Math.min(...xs),
+    Math.max(...ys) - Math.min(...ys)
+  );
+}
+
+export function inferSize(mark: Mark): SizeFit {
+  const given = parseSize(mark.size);
+  if (given) return given;
+  const kind = shapeKind(mark.feature);
+  if (kind === 'dots') {
+    return mark.points.length >= 5 ? 'small' : 'ok';
+  }
+  if (kind === 'ring') {
+    const span = ringSpan(mark.points);
+    if (span < 0.07) return 'small';
+    if (span > 0.16) return 'large';
+    return 'ok';
+  }
+  return 'ok';
+}
+
 export function sanitizeMarks(input: Mark[]): Mark[] {
-  return Array.from(acceptedMarks(input).values());
+  return Array.from(acceptedMarks(input).values()).map((mark) => ({
+    ...mark,
+    size: inferSize(mark),
+  }));
 }
 
 export function markCenter(mark: Mark): Point {
@@ -192,12 +255,14 @@ export function mergeReport(marks: Mark[], photos: Photos): Report | null {
   const findings = RULES.flatMap((row) => {
     const mark = accepted.get(row.feature);
     if (!mark) return [];
+    const size = inferSize(mark);
     return [
       {
         feature: row.feature,
         difficulty: row.difficulty,
         view: mark.view,
         count: mark.points.length,
+        size,
       },
     ];
   });

@@ -1,11 +1,11 @@
-import { getRule, markCenter } from '@/shared/blocks/ease/rules';
+import { FEATURE_ORDER, getRule, markCenter } from '@/shared/blocks/ease/rules';
 import { parsePoints, shapeKind } from '@/shared/blocks/ease/shapes';
 import type { Difficulty, Feature, Mark, View } from '@/shared/blocks/ease/types';
 import { respData, respErr } from '@/shared/lib/resp';
 
 export const maxDuration = 30;
 
-const FEATURES: Feature[] = ['后拉链', '前拉链', '小扣子', '套头'];
+const FEATURES: Feature[] = FEATURE_ORDER;
 const VIEWS: View[] = ['front', 'back', 'side'];
 const DIFFICULTIES: Difficulty[] = ['难', '中'];
 const MAX_TEXT = 80;
@@ -174,9 +174,12 @@ export async function POST(request: Request) {
         ? `${mark?.points.length ?? finding.count} buttons`
         : kind === 'line'
           ? `zipper line, ${mark?.points.length ?? 0} points`
-          : `neck ring, ${mark?.points.length ?? 0} points`;
+          : kind === 'cuffs'
+            ? `${mark?.points.length ?? finding.count} cuff openings`
+            : `neck ring, ${mark?.points.length ?? 0} points`;
+    const size = mark?.size ?? 'ok';
     return [
-      `- ${finding.feature} (${finding.difficulty}) on ${finding.view} at ${spot}, ${extra}`,
+      `- ${finding.feature} (${finding.difficulty}, size ${size}) on ${finding.view} at ${spot}, ${extra}`,
       `  why: ${finding.why}`,
       `  tailor: ${finding.tailor}`,
       `  after: ${finding.after}`,

@@ -1,4 +1,4 @@
-import { getRule, sanitizeMarks } from '@/shared/blocks/ease/rules';
+import { FEATURE_ORDER, getRule, parseSize, sanitizeMarks } from '@/shared/blocks/ease/rules';
 import type { DetectPhotoInput } from '@/shared/blocks/ease/detect-types';
 import { parsePoints } from '@/shared/blocks/ease/shapes';
 import type { Feature, Mark, SideIndex, View } from '@/shared/blocks/ease/types';
@@ -6,7 +6,7 @@ import { respData, respErr } from '@/shared/lib/resp';
 
 export const maxDuration = 60;
 
-const FEATURES: Feature[] = ['后拉链', '前拉链', '小扣子', '套头'];
+const FEATURES: Feature[] = FEATURE_ORDER;
 const VIEWS: View[] = ['front', 'back', 'side'];
 const MAX_PHOTOS = 5;
 const MAX_BASE64_CHARS = 1_800_000;
@@ -21,11 +21,12 @@ const MARK_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['feature', 'view', 'sideIndex', 'points'],
+        required: ['feature', 'view', 'sideIndex', 'points', 'size'],
         properties: {
           feature: { type: 'string', enum: FEATURES },
           view: { type: 'string', enum: VIEWS },
           sideIndex: { type: 'integer', enum: [0, 1, 2] },
+          size: { type: 'string', enum: ['small', 'ok', 'large'] },
           points: {
             type: 'array',
             items: {
@@ -114,6 +115,7 @@ function parseMarks(raw: unknown, photos: DetectPhotoInput[]): Mark[] {
       view: row.view,
       sideIndex,
       points,
+      size: parseSize((row as { size?: unknown }).size),
     });
   }
   return sanitizeMarks(marks);
@@ -157,9 +159,15 @@ export async function POST(request: Request) {
         '前拉链: same, narrow polyline on the FRONT zipper tape.',
         '小扣子: the center of EACH round button on the placket, 1-12 points neck to hem. Never place buttons on the zipper line unless they really are buttons.',
         '套头: ONLY if this is a closed pullover (head goes through, no front opening). Trace the neck HOLE tightly as a small oval in the top 20% of the image. Never cover chest, lapels, or shoulders.',
+        '袖口: 1 or 2 points at the visible CUFF OPENINGS (sleeve hems), not the shoulder. Prefer FRONT or SIDE.',
         'If the garment opens in front (buttons or a front zipper), OMIT 套头.',
+        'size is about ease of use for elderly hands/head/wrists: small | ok | large.',
+        '拉链 size = pull-tab size (tiny metal pull = small; large ring = ok/large).',
+        '小扣子 size = button diameter (shirt buttons = small; coat buttons = ok; very large = large).',
+        '套头 size = neck hole vs an adult head (tight turtleneck = small; loose crew = ok; wide boat neck = large).',
+        '袖口 size = cuff opening vs a hand (tight rib = small; easy to pass a hand = ok/large).',
         'At most one object per feature. Omit a feature if it is not clearly visible.',
-        '后拉链 only on BACK. 前拉链 and 小扣子 only on FRONT. 套头 on FRONT or SIDE.',
+        '后拉链 only on BACK. 前拉链 and 小扣子 only on FRONT. 套头 on FRONT or SIDE. 袖口 on FRONT, BACK, or SIDE.',
         'sideIndex is 0 unless view is side (then 0/1/2 matching SIDE 1/2/3).',
         labels.join('\n'),
       ].join('\n'),
@@ -200,7 +208,7 @@ export async function POST(request: Request) {
             {
               role: 'system',
               content:
-                'You trace only what is visible. Zippers are thin tapes. Buttons are separate round fasteners. Pullover is a small neck hole, never a chest polygon. Omit 套头 on open-front jackets. Return JSON only.',
+                'You trace only what is visible. Zippers are thin tapes. Buttons are separate round fasteners. Pullover is a small neck hole, never a chest polygon. Cuffs are sleeve-end openings. Omit 套头 on open-front jackets. Judge size for elderly use. Return JSON only.',
             },
             { role: 'user', content: userContent },
           ],

@@ -11,9 +11,11 @@
   "needFeature": "Tap a button below first",
   "again": "Try another top",
   "markTitle": "Tap the hard spots",
-  "markHint": "For a zipper, tap the top then the bottom. For buttons, tap each one. Back zippers go on the back photo.",
+  "markHint": "Tap once per button. Tap the top then the bottom of a zipper to draw a line. Tap once for a neck circle. Tap each cuff for a circle. Back zippers go on the back photo.",
   "zipperNext": "Tap the bottom of the zipper next",
   "buttonCount": "{n} buttons",
+  "sizeLabel": "Size: {size}",
+  "sizeAdjustLabel": "Size change: {text}",
   "crashTitle": "Something went wrong",
   "crashBody": "Please try again",
   "crashRetry": "Start over",
@@ -48,7 +50,8 @@
     "后拉链": "Back zipper",
     "前拉链": "Front zipper",
     "小扣子": "Small buttons",
-    "套头": "Pullover"
+    "套头": "Pullover",
+    "袖口": "Cuffs"
   },
   "difficulty": {
     "难": "Hard",
@@ -62,7 +65,8 @@
     "后拉链": "Tap the back zipper on the back photo",
     "前拉链": "Tap the front zipper on the front photo",
     "小扣子": "Tap the small buttons on the front photo",
-    "套头": "Tap the pullover on the front or side photo"
+    "套头": "Tap the pullover on the front or side photo",
+    "袖口": "Tap the cuffs on the front, back, or side photo"
   },
   "errors": {
     "notImage": "Please choose a photo",
@@ -88,6 +92,43 @@
       "why": "Arms have to lift over the head",
       "tailor": "Change it to an open front",
       "after": "No need to pull it over the head"
+    },
+    "袖口": {
+      "why": "The hand has to squeeze through a tight cuff",
+      "tailor": "Widen the cuff, or add a slit",
+      "after": "The hand can slide in"
+    }
+  },
+  "size": {
+    "small": "small",
+    "ok": "typical",
+    "large": "large"
+  },
+  "sizeAdjust": {
+    "后拉链": {
+      "small": "Use a larger zipper pull, or add a big ring",
+      "ok": "The pull can still be larger; reaching back is the main issue",
+      "large": "The pull is already large; move the zipper to the front"
+    },
+    "前拉链": {
+      "small": "Swap in a larger pull or ring",
+      "ok": "A bigger ring would still be easier to pinch",
+      "large": "The pull is already large enough"
+    },
+    "小扣子": {
+      "small": "Switch to larger buttons or magnetic snaps",
+      "ok": "Go one size up on the buttons",
+      "large": "Buttons are already large; check the buttonholes"
+    },
+    "套头": {
+      "small": "Widen the neck, or add a shoulder opening",
+      "ok": "The neck can be a little wider",
+      "large": "The neck is already wide enough"
+    },
+    "袖口": {
+      "small": "Widen the cuff, or add a slit and tab",
+      "ok": "The cuff can be a little looser",
+      "large": "The cuff is already loose enough"
     }
   }
 }

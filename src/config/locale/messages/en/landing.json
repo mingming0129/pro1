@@ -27,6 +27,11 @@
           "title": "Features",
           "url": "/#features",
           "icon": "Sparkles"
+        },
+        {
+          "title": "Demo Day",
+          "url": "/demo",
+          "icon": "Presentation"
         }
       ]
     },

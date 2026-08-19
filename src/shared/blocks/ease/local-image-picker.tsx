@@ -10,6 +10,8 @@ type LocalImagePickerProps = {
   capture?: 'environment';
   accept?: string;
   label: string;
+  className?: string;
+  variant?: 'default' | 'outline' | 'ghost' | 'secondary' | 'link' | 'destructive';
   onPicked: (objectUrl: string) => void;
 };
 
@@ -26,6 +28,8 @@ export function LocalImagePicker({
   capture,
   accept = 'image/*',
   label,
+  className = 'h-14 min-h-14 flex-1 text-[20px]',
+  variant = 'default',
   onPicked,
 }: LocalImagePickerProps) {
   const t = useTranslations('pages.ease');
@@ -65,7 +69,8 @@ export function LocalImagePicker({
       />
       <Button
         type="button"
-        className="h-14 min-h-14 flex-1 text-[20px]"
+        variant={variant}
+        className={className}
         onClick={() => inputRef.current?.click()}
       >
         {label}

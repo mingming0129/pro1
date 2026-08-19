@@ -55,4 +55,5 @@ export const localeMessagesPaths = [
   'pages/blog',
   'pages/updates',
   'pages/ease',
+  'pages/demo',
 ];

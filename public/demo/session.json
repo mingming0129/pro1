@@ -1,0 +1,38 @@
+{
+  "photos": {
+    "front": "/ease/demo-jacket/front.png",
+    "back": "/ease/demo-jacket/back.png",
+    "sides": []
+  },
+  "marks": [
+    {
+      "feature": "小扣子",
+      "view": "front",
+      "size": "small",
+      "points": [
+        { "x": 0.5, "y": 0.32 },
+        { "x": 0.5, "y": 0.44 },
+        { "x": 0.5, "y": 0.56 },
+        { "x": 0.5, "y": 0.68 }
+      ]
+    },
+    {
+      "feature": "后拉链",
+      "view": "back",
+      "size": "small",
+      "points": [
+        { "x": 0.5, "y": 0.2 },
+        { "x": 0.5, "y": 0.76 }
+      ]
+    },
+    {
+      "feature": "袖口",
+      "view": "front",
+      "size": "small",
+      "points": [
+        { "x": 0.22, "y": 0.82 },
+        { "x": 0.78, "y": 0.82 }
+      ]
+    }
+  ]
+}

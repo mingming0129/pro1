@@ -8,6 +8,7 @@ export function clamp01(value: number) {
 export function shapeKind(feature: Feature): ShapeKind {
   if (feature === '小扣子') return 'dots';
   if (feature === '套头') return 'ring';
+  if (feature === '袖口') return 'cuffs';
   return 'line';
 }
 
@@ -105,7 +106,7 @@ export function hitTestMark(
   const kind = shapeKind(mark.feature);
   const hitPx = Math.max(22, Math.min(width, height) * 0.06);
 
-  if (kind === 'dots') {
+  if (kind === 'dots' || kind === 'cuffs') {
     let nearestIndex = -1;
     let nearest = Infinity;
     mark.points.forEach((dot, index) => {

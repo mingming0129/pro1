@@ -27,6 +27,11 @@
           "title": "功能",
           "url": "/#features",
           "icon": "Sparkles"
+        },
+        {
+          "title": "Demo Day",
+          "url": "/demo",
+          "icon": "Presentation"
         }
       ]
     },
