@@ -1,5 +1,12 @@
+import {
+  emptyAssessment,
+  sanitizeAssessment,
+  type AssessProfile,
+  type Assessment,
+  UNSPECIFIED_PROFILE,
+} from './assessment';
 import type { DetectPhotoInput } from './detect-types';
-import type { Mark, Photos, SideIndex } from './types';
+import type { Photos, SideIndex } from './types';
 
 const MAX_EDGE = 1536;
 const JPEG_QUALITY = 0.85;
@@ -33,7 +40,10 @@ async function urlToJpegBase64(url: string) {
   return { imageBase64, mimeType: 'image/jpeg' as const };
 }
 
-export async function detectMarks(photos: Photos): Promise<Mark[]> {
+export async function detectAssessment(
+  photos: Photos,
+  profile: AssessProfile = UNSPECIFIED_PROFILE
+): Promise<Assessment> {
   const payload: DetectPhotoInput[] = [];
 
   if (photos.front) {
@@ -65,15 +75,19 @@ export async function detectMarks(photos: Photos): Promise<Mark[]> {
   const response = await fetch('/api/ease/detect', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ photos: payload }),
+    body: JSON.stringify({ photos: payload, profile }),
   });
   const result = (await response.json()) as {
     code: number;
     message?: string;
-    data?: { marks?: Mark[] };
+    data?: { assessment?: Assessment };
   };
   if (result.code !== 0) {
     throw new Error(result.message || 'detect failed');
   }
-  return Array.isArray(result.data?.marks) ? result.data.marks : [];
+  return sanitizeAssessment(
+    result.data?.assessment ?? emptyAssessment(profile),
+    photos,
+    profile
+  );
 }

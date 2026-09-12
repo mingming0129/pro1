@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ErrorBoundary } from '@/shared/blocks/common';
@@ -11,35 +11,29 @@ import {
   ToggleGroupItem,
 } from '@/shared/components/ui/toggle-group';
 
-import { detectMarks } from './detect-client';
-import { EaseCompare, EaseReport } from './ease-report';
 import {
-  EMPTY_EXTRAS,
-  expandReport,
-  type ReportExtras,
-} from './expand-client';
+  emptyAssessment,
+  hasReportableParts,
+  sanitizeAssessment,
+  type AssessDimension,
+  type Assessment,
+} from './assessment';
+import { detectAssessment } from './detect-client';
+import { EaseCompare, EaseReport } from './ease-report';
 import { GarmentPhoto } from './garment-photo';
-import { applyFeatureTap, removeMarkPoint } from './mark-input';
+import { addPartBox, removePart } from './part-input';
 import {
   availablePanes,
-  marksForSessionPane,
   paneKey,
   paneSrc,
   parsePaneKey,
+  partsForSessionPane,
 } from './panes';
 import { PhotoSlots } from './photo-slots';
 import {
-  featuresForView,
-  mergeReport,
-} from './rules';
-import {
-  EMPTY_SESSION,
   type ActivePane,
-  type Feature,
-  type Mark,
   type Photos,
   type Session,
-  type SideIndex,
   type Source,
   type Step,
 } from './types';
@@ -70,9 +64,22 @@ function emptySession(): Session {
   return {
     photos: { front: null, back: null, sides: [] },
     source: null,
-    marks: [],
+    assessment: emptyAssessment(),
   };
 }
+
+function dropSourceParts(assessment: Assessment, sourceId: string): Assessment {
+  return {
+    ...assessment,
+    parts: assessment.parts.filter((part) => part.source_id !== sourceId),
+  };
+}
+
+const DIMENSIONS: Array<Exclude<AssessDimension, 'comfort'>> = [
+  'opening',
+  'fastening',
+  'space',
+];
 
 function EaseWizardFallback() {
   const t = useTranslations('pages.ease');
@@ -93,14 +100,13 @@ function EaseWizardFallback() {
 
 function EaseWizardInner() {
   const t = useTranslations('pages.ease');
-  const locale = useLocale();
   const [step, setStep] = useState<Step>(1);
-  const [session, setSession] = useState<Session>(EMPTY_SESSION);
+  const [session, setSession] = useState<Session>(emptySession());
   const [activePane, setActivePane] = useState<ActivePane>({ view: 'front' });
-  const [selectedFeature, setSelectedFeature] = useState<Feature | null>(null);
+  const [selectedDimension, setSelectedDimension] = useState<
+    Exclude<AssessDimension, 'comfort'> | null
+  >(null);
   const [detecting, setDetecting] = useState(false);
-  const [extras, setExtras] = useState<ReportExtras>(EMPTY_EXTRAS);
-  const expandId = useRef(0);
   const photosRef = useRef(session.photos);
   photosRef.current = session.photos;
 
@@ -116,7 +122,7 @@ function EaseWizardInner() {
       return {
         photos: { ...current.photos, front: url },
         source,
-        marks: current.marks.filter((mark) => mark.view !== 'front'),
+        assessment: dropSourceParts(current.assessment, 'front'),
       };
     });
   };
@@ -127,7 +133,7 @@ function EaseWizardInner() {
       return {
         photos: { ...current.photos, back: url },
         source,
-        marks: current.marks.filter((mark) => mark.view !== 'back'),
+        assessment: dropSourceParts(current.assessment, 'back'),
       };
     });
   };
@@ -144,7 +150,7 @@ function EaseWizardInner() {
           sides: [...current.photos.sides, url],
         },
         source,
-        marks: current.marks,
+        assessment: current.assessment,
       };
     });
   };
@@ -158,86 +164,54 @@ function EaseWizardInner() {
           ...current.photos,
           sides: current.photos.sides.filter((_, i) => i !== index),
         },
-        marks: current.marks
-          .filter(
-            (mark) => !(mark.view === 'side' && mark.sideIndex === index)
-          )
-          .map((mark) => {
-            if (mark.view !== 'side' || mark.sideIndex === undefined) {
-              return mark;
-            }
-            if (mark.sideIndex > index) {
-              return {
-                ...mark,
-                sideIndex: (mark.sideIndex - 1) as SideIndex,
-              };
-            }
-            return mark;
-          }),
+        assessment: {
+          ...current.assessment,
+          parts: current.assessment.parts.filter(
+            (part) => part.source_id !== `side-${index}`
+          ),
+        },
       };
     });
   };
 
-  const requestExpand = async (marks: Mark[], photos: Photos) => {
-    const reportNow = mergeReport(marks, photos);
-    if (!reportNow) {
-      setExtras(EMPTY_EXTRAS);
+  const goToReport = () => {
+    const next = sanitizeAssessment(session.assessment, session.photos, session.assessment.profile);
+    if (!hasReportableParts(next)) {
+      toast.error(t('needMark'));
       return;
     }
-    const id = ++expandId.current;
-    setExtras(EMPTY_EXTRAS);
-    try {
-      const next = await expandReport({
-        locale,
-        title: reportNow.title,
-        findings: reportNow.findings.map((finding) => ({
-          ...finding,
-          why: t(`rules.${finding.feature}.why`),
-          tailor: t(`rules.${finding.feature}.tailor`),
-          after: t(`rules.${finding.feature}.after`),
-        })),
-        marks,
-      });
-      if (id !== expandId.current) return;
-      setExtras(next);
-    } catch {
-      if (id !== expandId.current) return;
-      setExtras(EMPTY_EXTRAS);
-    }
-  };
-
-  const goToReport = () => {
+    setSession((current) => ({ ...current, assessment: next }));
     setStep(3);
-    void requestExpand(session.marks, session.photos);
   };
 
   const goToMarkStep = async () => {
     setDetecting(true);
     try {
-      const marks = await detectMarks(session.photos);
-      setSession((current) => ({ ...current, marks }));
-      if (marks.length === 0) {
+      const assessment = await detectAssessment(session.photos);
+      setSession((current) => ({ ...current, assessment }));
+      if (!hasReportableParts(assessment)) {
         toast.error(t('detectEmpty'));
       }
     } catch {
       toast.error(t('detectFailed'));
-      setSession((current) => ({ ...current, marks: [] }));
+      setSession((current) => ({
+        ...current,
+        assessment: emptyAssessment(),
+      }));
     } finally {
       setDetecting(false);
       setActivePane({ view: 'front' });
-      setSelectedFeature(null);
+      setSelectedDimension(null);
       setStep(2);
     }
   };
 
   const startOver = () => {
-    expandId.current += 1;
     revokePhotos(session.photos);
     setSession(emptySession());
     setActivePane({ view: 'front' });
-    setSelectedFeature(null);
+    setSelectedDimension(null);
     setDetecting(false);
-    setExtras(EMPTY_EXTRAS);
     setStep(1);
   };
 
@@ -245,19 +219,15 @@ function EaseWizardInner() {
     try {
       const response = await fetch('/ease/demo-jacket/session.json');
       if (!response.ok) throw new Error('missing demo');
-      const data = (await response.json()) as {
-        photos: Photos;
-        marks: Mark[];
-      };
+      const data = (await response.json()) as { photos: Photos };
       revokePhotos(session.photos);
       setSession({
         photos: data.photos,
         source: 'example',
-        marks: data.marks,
+        assessment: emptyAssessment(),
       });
-      setSelectedFeature(null);
-      setStep(3);
-      void requestExpand(data.marks, data.photos);
+      setSelectedDimension(null);
+      setStep(1);
     } catch {
       toast.error(t('exampleFailed'));
     }
@@ -267,43 +237,6 @@ function EaseWizardInner() {
     const pane = parsePaneKey(value);
     if (!pane) return;
     setActivePane(pane);
-    const allowed = featuresForView(pane.view);
-    setSelectedFeature((current) =>
-      current && allowed.includes(current) ? current : null
-    );
-  };
-
-  const onBlankTap = (x: number, y: number) => {
-    if (!selectedFeature) {
-      toast.error(t('needFeature'));
-      return;
-    }
-    const sideIndex =
-      activePane.view === 'side' ? activePane.sideIndex : undefined;
-    setSession((current) => {
-      const result = applyFeatureTap(
-        current.marks,
-        selectedFeature,
-        activePane.view,
-        { x, y },
-        sideIndex
-      );
-      if (result.error === 'wrongView') {
-        toast.error(t(`wrongView.${selectedFeature}`));
-        return current;
-      }
-      if (result.zipperStarted) {
-        toast.info(t('zipperNext'));
-      }
-      return { ...current, marks: result.marks };
-    });
-  };
-
-  const onShapeTap = (feature: Feature, pointIndex: number) => {
-    setSession((current) => ({
-      ...current,
-      marks: removeMarkPoint(current.marks, feature, pointIndex),
-    }));
   };
 
   const canCollectNext = Boolean(session.photos.front && session.photos.back);
@@ -314,8 +247,7 @@ function EaseWizardInner() {
   });
   const panes = availablePanes(session.photos);
   const photoSrc = paneSrc(session.photos, activePane);
-  const allowedFeatures = featuresForView(activePane.view);
-  const report = mergeReport(session.marks, session.photos);
+  const located = session.assessment.parts.filter((part) => part.bbox);
 
   if (detecting) {
     return (
@@ -327,22 +259,21 @@ function EaseWizardInner() {
     );
   }
 
-  if (step === 3 && report) {
+  if (step === 3 && hasReportableParts(session.assessment)) {
     return (
       <div className="pb-8">
-        <EaseCompare photos={session.photos} marks={session.marks} />
+        <EaseCompare
+          photos={session.photos}
+          parts={session.assessment.parts}
+        />
         <div className="mt-6">
-          <EaseReport report={report} extras={extras} />
+          <EaseReport assessment={session.assessment} />
         </div>
         <Button
           type="button"
           variant="outline"
           className="mt-8 h-14 min-h-14 w-full text-[20px]"
-            onClick={() => {
-              expandId.current += 1;
-              setExtras(EMPTY_EXTRAS);
-              setStep(2);
-            }}
+          onClick={() => setStep(2)}
         >
           {t('back')}
         </Button>
@@ -361,9 +292,7 @@ function EaseWizardInner() {
     return (
       <div className="pb-8">
         <h1 className="text-[28px] leading-tight font-semibold">{t('markTitle')}</h1>
-        <p className="mt-4 text-[18px] leading-relaxed">
-          {t('markHint')}
-        </p>
+        <p className="mt-4 text-[18px] leading-relaxed">{t('markHint')}</p>
         <ToggleGroup
           type="single"
           value={paneKey(activePane)}
@@ -387,27 +316,58 @@ function EaseWizardInner() {
         <div className="mt-4 overflow-hidden rounded-xl border border-border">
           <GarmentPhoto
             src={photoSrc}
-            marks={marksForSessionPane(session, activePane)}
+            parts={partsForSessionPane(session, activePane)}
             interactive
-            onBlankTap={onBlankTap}
-            onShapeTap={onShapeTap}
+            drawing={Boolean(selectedDimension)}
+            onBlankBox={(bbox) => {
+              if (!selectedDimension) {
+                toast.error(t('needFeature'));
+                return;
+              }
+              const sideIndex =
+                activePane.view === 'side' ? activePane.sideIndex : undefined;
+              setSession((current) => ({
+                ...current,
+                assessment: {
+                  ...current.assessment,
+                  parts: addPartBox(
+                    current.assessment.parts,
+                    selectedDimension,
+                    activePane.view,
+                    bbox,
+                    sideIndex
+                  ),
+                },
+              }));
+            }}
+            onPartTap={(id) => {
+              setSession((current) => ({
+                ...current,
+                assessment: {
+                  ...current.assessment,
+                  parts: removePart(current.assessment.parts, id),
+                },
+              }));
+            }}
           />
         </div>
         <ToggleGroup
           type="single"
-          value={selectedFeature ?? ''}
+          value={selectedDimension ?? ''}
           onValueChange={(value) => {
-            setSelectedFeature(value ? (value as Feature) : null);
+            setSelectedDimension(
+              value ? (value as Exclude<AssessDimension, 'comfort'>) : null
+            );
           }}
           className="mt-6 flex w-full flex-wrap gap-2"
         >
-          {allowedFeatures.map((feature) => (
+          {DIMENSIONS.map((dimension) => (
             <ToggleGroupItem
-              key={feature}
-              value={feature}
+              key={dimension}
+              value={dimension}
               className="min-h-14 flex-1 rounded-md border text-[20px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
-              {t(`features.${feature}`)}
+              {t(`dimensions.${dimension}`)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -415,12 +375,12 @@ function EaseWizardInner() {
           <Button
             type="button"
             className="h-14 min-h-14 w-full text-[20px]"
-            disabled={session.marks.length === 0}
+            disabled={located.length === 0}
             onClick={goToReport}
           >
             {t('seeReport')}
           </Button>
-          {session.marks.length === 0 ? (
+          {located.length === 0 ? (
             <p className="mt-3 text-center text-[18px] leading-relaxed">
               {t('needMark')}
             </p>
@@ -440,12 +400,8 @@ function EaseWizardInner() {
 
   return (
     <div className="pb-8">
-      <h1 className="text-[28px] leading-tight font-semibold">
-        {t('title')}
-      </h1>
-      <p className="mt-4 text-[18px] leading-relaxed">
-        {t('hint')}
-      </p>
+      <h1 className="text-[28px] leading-tight font-semibold">{t('title')}</h1>
+      <p className="mt-4 text-[18px] leading-relaxed">{t('hint')}</p>
       <div className="mt-8">
         <PhotoSlots
           photos={session.photos}

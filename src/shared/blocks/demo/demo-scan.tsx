@@ -3,9 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { Check, Focus, List, FileText } from 'lucide-react';
 
+import type { AssessPart } from '@/shared/blocks/ease/assessment';
 import { GarmentPhoto } from '@/shared/blocks/ease/garment-photo';
-import { marksForPane } from '@/shared/blocks/ease/panes';
-import type { Mark, Photos, View } from '@/shared/blocks/ease/types';
+import { partsForPane } from '@/shared/blocks/ease/panes';
+import type { Photos, View } from '@/shared/blocks/ease/types';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
@@ -13,11 +14,10 @@ import { profileSummary, type DemoProfile } from './demo-profile';
 
 const STEP_IDS = ['parts', 'actions', 'match', 'report'] as const;
 const STEP_ICONS = [Check, Focus, List, FileText];
-const OVERLAY = '#d99544';
 
 export function DemoScan({
   photos,
-  marks,
+  parts,
   view,
   profile,
   locale,
@@ -26,7 +26,7 @@ export function DemoScan({
   onContinue,
 }: {
   photos: Photos;
-  marks: Mark[];
+  parts: AssessPart[];
   view: View;
   profile: DemoProfile;
   locale: string;
@@ -36,7 +36,9 @@ export function DemoScan({
 }) {
   const t = useTranslations('pages.demo');
   const src = view === 'back' ? photos.back : photos.front;
-  const paneMarks = marksForPane(marks, { view: view === 'back' ? 'back' : 'front' });
+  const paneParts = partsForPane(parts, {
+    view: view === 'back' ? 'back' : 'front',
+  });
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
@@ -57,12 +59,7 @@ export function DemoScan({
           ))}
         </div>
         {src ? (
-          <GarmentPhoto
-            src={src}
-            marks={paneMarks}
-            interactive={false}
-            overlayColor={OVERLAY}
-          />
+          <GarmentPhoto src={src} parts={paneParts} interactive={false} />
         ) : null}
         <p className="mt-4 text-center text-sm text-[#f6f3ee]/80">
           {t('scanning')}

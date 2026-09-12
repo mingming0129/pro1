@@ -7,11 +7,11 @@
   "next": "下一步",
   "back": "上一步",
   "seeReport": "看报告",
-  "needMark": "先点出拉链或扣子",
+  "needMark": "先框出开口、扣合或袖口",
   "needFeature": "先点下面的按钮",
   "again": "再看一件",
-  "markTitle": "点出难穿的地方",
-  "markHint": "扣子一颗点一下。拉链点上头再点下头，两点连成线。套头点一下出圈。袖口每只点一下出圈。后拉链点背面。",
+  "markTitle": "核对或框出部位",
+  "markHint": "先选开口、扣合或活动空间，再在图上拖出一个框。点已有的框可以去掉。",
   "zipperNext": "再点拉链的下头",
   "buttonCount": "{n}颗",
   "sizeLabel": "大小：{size}",
@@ -21,8 +21,8 @@
   "crashRetry": "重新开始",
   "exampleFailed": "示例衣服暂时不能用",
   "detecting": "正在看衣服…",
-  "detectFailed": "没看清，请自己点出拉链或扣子",
-  "detectEmpty": "没找到拉链或扣子，请自己点",
+  "detectFailed": "没看清，请自己框出开口或扣合",
+  "detectEmpty": "没找到可见部件，请自己框选",
   "needFront": "还要拍正面",
   "needBack": "还要拍背面",
   "needJoin": "，",
@@ -45,6 +45,17 @@
     "front": "正面",
     "back": "背面",
     "side": "侧面"
+  },
+  "dimensions": {
+    "opening": "开口",
+    "fastening": "扣合",
+    "space": "活动空间"
+  },
+  "statuses": {
+    "favorable": "较友好",
+    "caution": "需留意",
+    "conditional": "条件判断",
+    "unknown": "待确认"
   },
   "features": {
     "后拉链": "后拉链",

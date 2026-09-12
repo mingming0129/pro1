@@ -1,7 +1,15 @@
-import { getRule, parseSize, sanitizeMarks } from '@/shared/blocks/ease/rules';
+import {
+  emptyAssessment,
+  parsePart,
+  sanitizeAssessment,
+  sourceIdForView,
+  type AssessPart,
+  type AssessProfile,
+  type Assessment,
+  UNSPECIFIED_PROFILE,
+} from '@/shared/blocks/ease/assessment';
 import type { DetectPhotoInput } from '@/shared/blocks/ease/detect-types';
-import { parsePoints } from '@/shared/blocks/ease/shapes';
-import type { Feature, Mark, SideIndex, View } from '@/shared/blocks/ease/types';
+import type { SideIndex, View } from '@/shared/blocks/ease/types';
 import { respData, respErr } from '@/shared/lib/resp';
 
 export const maxDuration = 60;
@@ -9,48 +17,89 @@ export const maxDuration = 60;
 const VIEWS: View[] = ['front', 'back', 'side'];
 const MAX_PHOTOS = 5;
 const MAX_BASE64_CHARS = 1_800_000;
+const MAX_REVIEW_PARTS = 6;
 
-const FEATURES_BY_VIEW: Record<View, Feature[]> = {
-  front: ['前拉链', '小扣子', '套头', '袖口'],
-  back: ['后拉链', '袖口'],
-  side: ['套头', '袖口'],
-};
-
-function markSchema(features: Feature[]) {
-  return {
-    type: 'object',
-    additionalProperties: false,
-    required: ['marks'],
-    properties: {
-      marks: {
-        type: 'array',
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['feature', 'view', 'sideIndex', 'points', 'size'],
-          properties: {
-            feature: { type: 'string', enum: features },
-            view: { type: 'string', enum: VIEWS },
-            sideIndex: { type: 'integer', enum: [0, 1, 2] },
-            size: { type: 'string', enum: ['small', 'ok', 'large'] },
-            points: {
-              type: 'array',
-              items: {
-                type: 'object',
-                additionalProperties: false,
-                required: ['x', 'y'],
-                properties: {
-                  x: { type: 'number' },
-                  y: { type: 'number' },
-                },
-              },
-            },
-          },
-        },
-      },
+const PART_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'name',
+    'dimension',
+    'visibility',
+    'localization',
+    'bbox',
+    'observations',
+    'inferences',
+    'required_actions',
+    'unknowns',
+    'follow_up',
+    'status',
+    'conclusion',
+    'reason',
+    'display_observation',
+    'display_judgment',
+    'display_unknown',
+  ],
+  properties: {
+    name: { type: 'string' },
+    dimension: { type: 'string', enum: ['opening', 'fastening', 'space'] },
+    visibility: {
+      type: 'string',
+      enum: ['clear', 'partial', 'unclear', 'not_visible'],
     },
-  };
-}
+    localization: {
+      type: 'string',
+      enum: ['observed', 'approximate', 'unavailable'],
+    },
+    bbox: {
+      type: 'array',
+      items: { type: 'number' },
+      minItems: 4,
+      maxItems: 4,
+    },
+    observations: { type: 'array', items: { type: 'string' } },
+    inferences: { type: 'array', items: { type: 'string' } },
+    required_actions: { type: 'array', items: { type: 'string' } },
+    unknowns: { type: 'array', items: { type: 'string' } },
+    follow_up: { type: 'string' },
+    status: {
+      type: 'string',
+      enum: ['favorable', 'caution', 'conditional', 'unknown'],
+    },
+    conclusion: { type: 'string' },
+    reason: { type: 'string' },
+    display_observation: { type: 'string' },
+    display_judgment: { type: 'string' },
+    display_unknown: { type: 'string' },
+  },
+} as const;
+
+const PARTS_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['parts'],
+  properties: {
+    parts: { type: 'array', items: PART_SCHEMA },
+  },
+} as const;
+
+const SUMMARY_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'verdict', 'reason', 'status', 'unresolved', 'comfort_conclusion', 'comfort_unknowns'],
+  properties: {
+    title: { type: 'string' },
+    verdict: { type: 'string' },
+    reason: { type: 'string' },
+    status: {
+      type: 'string',
+      enum: ['favorable', 'caution', 'conditional', 'unknown'],
+    },
+    unresolved: { type: 'array', items: { type: 'string' } },
+    comfort_conclusion: { type: 'string' },
+    comfort_unknowns: { type: 'array', items: { type: 'string' } },
+  },
+} as const;
 
 function isView(value: unknown): value is View {
   return VIEWS.includes(value as View);
@@ -64,7 +113,6 @@ function parsePhotos(raw: unknown): DetectPhotoInput[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PHOTOS) {
     return null;
   }
-
   const photos: DetectPhotoInput[] = [];
   for (const item of raw) {
     if (!item || typeof item !== 'object') return null;
@@ -88,168 +136,183 @@ function parsePhotos(raw: unknown): DetectPhotoInput[] | null {
   return photos;
 }
 
+function parseProfile(raw: unknown): AssessProfile {
+  if (!raw || typeof raw !== 'object') return UNSPECIFIED_PROFILE;
+  const origin = (raw as AssessProfile).origin;
+  const summary = (raw as AssessProfile).summary;
+  if (origin !== 'user' && origin !== 'demo' && origin !== 'unspecified') {
+    return UNSPECIFIED_PROFILE;
+  }
+  if (typeof summary !== 'string' || !summary.trim()) {
+    return origin === 'unspecified' ? UNSPECIFIED_PROFILE : { origin, summary: UNSPECIFIED_PROFILE.summary };
+  }
+  return { origin, summary: summary.trim() };
+}
+
 function labelForPhoto(photo: DetectPhotoInput) {
   if (photo.view === 'front') return 'FRONT';
   if (photo.view === 'back') return 'BACK';
-  const n = (photo.sideIndex ?? 0) + 1;
-  return `SIDE ${n}`;
+  return `SIDE ${(photo.sideIndex ?? 0) + 1}`;
 }
 
-function promptForView(view: View): string[] {
-  const shared = [
-    "Trace dressing-difficulty features on this ONE photo of an elderly woman's top.",
-    'Coordinates are 0..1 of THIS image, origin top-left.',
-    'size is about ease of use for elderly hands/head/wrists: small | ok | large.',
-    'Omit a feature if it is not clearly visible. At most one object per feature.',
-    'Do not invent zippers, buttons, necks, or cuffs that you cannot see.',
-  ];
-
-  if (view === 'front') {
-    return [
-      ...shared,
-      'This image is FRONT. Only mark: 前拉链, 小扣子, 套头, 袖口.',
-      '前拉链: a NARROW polyline on the FRONT zipper TAPE, 2-8 points from the pull at the TOP down to the stop. Follow the teeth, not a region.',
-      '小扣子: the center of EACH round button on the placket, 1-12 points neck to hem. Never place buttons on a zipper line unless they really are buttons.',
-      '套头: ONLY if this is a closed pullover (head goes through, no front opening). Trace the neck HOLE tightly as a small oval in the top 20%. Never cover chest, lapels, or shoulders.',
-      'If the garment opens in front (buttons or a front zipper), OMIT 套头.',
-      '袖口: 1 or 2 points at the visible CUFF OPENINGS (sleeve hems), not the shoulder.',
-      '拉链 size = pull-tab size. 小扣子 size = button diameter. 套头 size = neck vs head. 袖口 size = cuff vs a hand.',
-    ];
-  }
-
-  if (view === 'back') {
-    return [
-      ...shared,
-      'This image is BACK. Only mark: 后拉链, 袖口.',
-      '后拉链: a NARROW polyline on the zipper TAPE only, 2-8 points from the pull at the TOP down to the stop. Follow the teeth, not a region.',
-      '袖口: 1 or 2 points at the visible CUFF OPENINGS (sleeve hems), not the shoulder.',
-      '拉链 size = pull-tab size (tiny metal pull = small). 袖口 size = cuff opening vs a hand.',
-    ];
-  }
-
+function pass1Prompt(view: View, profile: AssessProfile): string {
   return [
-    ...shared,
-    'This image is SIDE. Only mark: 套头, 袖口.',
-    '套头: ONLY if this is a closed pullover. Trace the neck HOLE tightly. Omit if the front is clearly an open placket.',
-    '袖口: 1 or 2 points at the visible CUFF OPENING.',
-    '套头 size = neck vs head. 袖口 size = cuff vs a hand.',
-  ];
+    'Assess dressing accessibility of this ONE upper-body garment photo.',
+    `This image is ${labelForPhoto({ view, imageBase64: '', mimeType: 'image/jpeg' } as DetectPhotoInput)}.`,
+    'Coordinates are normalized [x0,y0,x1,y1] of THIS image, origin top-left.',
+    'Scan opening, fastening, then space: neck, front/back placket, fasteners, cuffs.',
+    'Omit what you cannot see. Do not invent zippers, buttons, necks, or cuffs.',
+    'A front opening (buttons or zipper) is not a pullover. Do not mark a pullover neck if the front opens.',
+    'Not seeing a back opening on the FRONT photo does not prove there is none.',
+    'Cuffs are sleeve-end openings, not shoulders. Armholes are sleeve-body seams, not the outer shoulder line.',
+    'observations = visible facts only. No comfort, stretch, or "good for elderly".',
+    'inferences = structure guesses. required_actions = motions needed.',
+    'assessment uses the wearer profile only for conclusion/reason, not for observations.',
+    `Wearer profile origin=${profile.origin}. ${profile.summary}`,
+    'If unseen, set visibility not_visible, localization unavailable, bbox [0,0,0.01,0.01] (will be dropped).',
+    'Return JSON parts only. Cover opening, fastening, and space when evidence exists.',
+  ].join('\n');
 }
 
-function parseMarks(
-  raw: unknown,
-  photo: DetectPhotoInput,
-  allowed: Feature[]
-): Mark[] {
-  const list = Array.isArray((raw as { marks?: unknown })?.marks)
-    ? ((raw as { marks: unknown[] }).marks)
-    : [];
-  const allowedSet = new Set(allowed);
-  const marks: Mark[] = [];
-  for (const item of list) {
-    if (!item || typeof item !== 'object') continue;
-    const row = item as Mark;
-    if (!allowedSet.has(row.feature)) continue;
-    const rule = getRule(row.feature);
-    if (!rule) continue;
-    if (!rule.allowedViews.includes(photo.view)) continue;
-    const sideIndex =
-      photo.view === 'side' && isSideIndex(photo.sideIndex)
-        ? photo.sideIndex
-        : undefined;
-    if (photo.view === 'side' && sideIndex === undefined) continue;
-    const points = parsePoints((row as { points?: unknown }).points);
-    if (points.length === 0) continue;
-    marks.push({
-      feature: row.feature,
-      view: photo.view,
-      sideIndex,
-      points,
-      size: parseSize((row as { size?: unknown }).size),
+function pass2Prompt(sourceId: string, parts: AssessPart[], profile: AssessProfile): string {
+  const regions = parts
+    .filter((part) => part.bbox)
+    .slice(0, MAX_REVIEW_PARTS)
+    .map(
+      (part) =>
+        `${part.id} ${part.name} ${part.dimension} bbox=${JSON.stringify(part.bbox)}`
+    )
+    .join('\n');
+  return [
+    `Re-inspect these regions on the SAME full ${sourceId} photo.`,
+    'Boxes are already in FULL-image coordinates. Return updates also in FULL-image coordinates.',
+    'Do not invent new parts. You may set a part not_visible if the first pass was wrong.',
+    'Cropping does not add real detail. If blurry, put a specific follow-up shot in unknowns.',
+    `Wearer: origin=${profile.origin}. ${profile.summary}`,
+    'Regions:',
+    regions || '(none)',
+  ].join('\n');
+}
+
+async function openaiJson(args: {
+  apiKey: string;
+  model: string;
+  schemaName: string;
+  schema: unknown;
+  text: string;
+  image?: { mimeType: string; imageBase64: string };
+  timeoutMs: number;
+  maxTokens: number;
+}): Promise<unknown | null> {
+  const userContent: Array<
+    | { type: 'text'; text: string }
+    | { type: 'image_url'; image_url: { url: string; detail: 'high' } }
+  > = [{ type: 'text', text: args.text }];
+  if (args.image) {
+    userContent.push({
+      type: 'image_url',
+      image_url: {
+        url: `data:${args.image.mimeType};base64,${args.image.imageBase64}`,
+        detail: 'high',
+      },
     });
   }
-  return marks;
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${args.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: args.model,
+        max_tokens: args.maxTokens,
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: args.schemaName,
+            strict: true,
+            schema: args.schema,
+          },
+        },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You record only visible garment structure. Never invent boxes. Comfort is unknown from photos. Return JSON only.',
+          },
+          { role: 'user', content: userContent },
+        ],
+      }),
+      signal: AbortSignal.timeout(args.timeoutMs),
+    });
+    const payload = await response.json();
+    if (!response.ok) return null;
+    const text = payload?.choices?.[0]?.message?.content;
+    if (typeof text !== 'string' || !text) return null;
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function partsFromModel(raw: unknown, sourceId: string): AssessPart[] {
+  const list = Array.isArray((raw as { parts?: unknown })?.parts)
+    ? ((raw as { parts: unknown[] }).parts)
+    : [];
+  return list
+    .map((item, index) => parsePart(item, sourceId, index))
+    .filter((item): item is AssessPart => Boolean(item))
+    .map((part) => ({ ...part, source_id: sourceId }));
 }
 
 async function detectOnePhoto(
   apiKey: string,
   model: string,
-  photo: DetectPhotoInput
-): Promise<Mark[]> {
-  const features = FEATURES_BY_VIEW[photo.view];
-  const userContent: Array<
-    | { type: 'text'; text: string }
-    | { type: 'image_url'; image_url: { url: string; detail: 'high' } }
-  > = [
-    {
-      type: 'text',
-      text: [...promptForView(photo.view), `Image label: ${labelForPhoto(photo)}`].join(
-        '\n'
-      ),
-    },
-    {
-      type: 'image_url',
-      image_url: {
-        url: `data:${photo.mimeType};base64,${photo.imageBase64}`,
-        detail: 'high',
-      },
-    },
-  ];
+  photo: DetectPhotoInput,
+  profile: AssessProfile
+): Promise<AssessPart[]> {
+  const sourceId = sourceIdForView(photo.view, photo.sideIndex);
+  const image = { mimeType: photo.mimeType, imageBase64: photo.imageBase64 };
+  const first = await openaiJson({
+    apiKey,
+    model,
+    schemaName: 'dressing_parts',
+    schema: PARTS_SCHEMA,
+    text: pass1Prompt(photo.view, profile),
+    image,
+    timeoutMs: 28000,
+    maxTokens: 1800,
+  });
+  let parts = partsFromModel(first, sourceId);
+  const reviewable = parts.filter((part) => part.bbox).slice(0, MAX_REVIEW_PARTS);
+  if (reviewable.length === 0) return parts;
+  const second = await openaiJson({
+    apiKey,
+    model,
+    schemaName: 'dressing_parts_review',
+    schema: PARTS_SCHEMA,
+    text: pass2Prompt(sourceId, reviewable, profile),
+    image,
+    timeoutMs: 28000,
+    maxTokens: 1800,
+  });
+  const reviewed = partsFromModel(second, sourceId);
+  if (reviewed.length === 0) return parts;
+  const byName = new Map(reviewed.map((part) => [part.name, part]));
+  return parts.map((part) => {
+    const next = byName.get(part.name);
+    return next ? { ...next, id: part.id, source_id: sourceId } : part;
+  });
+}
 
-  try {
-    const openaiResponse = await fetch(
-      'https://api.openai.com/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1200,
-          response_format: {
-            type: 'json_schema',
-            json_schema: {
-              name: 'ease_marks',
-              strict: true,
-              schema: markSchema(features),
-            },
-          },
-          messages: [
-            {
-              role: 'system',
-              content:
-                'You trace only what is visible on this single photo. Zippers are thin tapes. Buttons are separate round fasteners. Pullover is a small neck hole. Cuffs are sleeve-end openings. Return JSON only.',
-            },
-            { role: 'user', content: userContent },
-          ],
-        }),
-        signal: AbortSignal.timeout(30000),
-      }
-    );
-
-    const payload = await openaiResponse.json();
-    if (!openaiResponse.ok) {
-      return [];
-    }
-
-    const text = payload?.choices?.[0]?.message?.content;
-    if (typeof text !== 'string' || !text) {
-      return [];
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      return [];
-    }
-
-    return parseMarks(parsed, photo, features);
-  } catch {
-    return [];
-  }
+function photosFromPayload(photos: DetectPhotoInput[]) {
+  const front = photos.some((item) => item.view === 'front') ? 'front' : null;
+  const back = photos.some((item) => item.view === 'back') ? 'back' : null;
+  const sides = photos
+    .filter((item) => item.view === 'side')
+    .map((_, index) => `side-${index}`);
+  return { front, back, sides };
 }
 
 export async function POST(request: Request) {
@@ -274,13 +337,79 @@ export async function POST(request: Request) {
     return respErr('invalid photos');
   }
 
+  const profile = parseProfile(
+    body && typeof body === 'object'
+      ? (body as { profile?: unknown }).profile
+      : undefined
+  );
   const model = process.env.OPENAI_EASE_MODEL || 'gpt-4o-mini';
 
   try {
     const batches = await Promise.all(
-      photos.map((photo) => detectOnePhoto(apiKey, model, photo))
+      photos.map((photo) => detectOnePhoto(apiKey, model, photo, profile))
     );
-    return respData({ marks: sanitizeMarks(batches.flat()) });
+    const parts = batches.flat().map((part, index) => ({
+      ...part,
+      id: `P${index + 1}`,
+    }));
+    const draft = emptyAssessment(profile);
+    draft.parts = parts;
+
+    const summary = await openaiJson({
+      apiKey,
+      model,
+      schemaName: 'dressing_summary',
+      schema: SUMMARY_SCHEMA,
+      text: [
+        'Write overall dressing verdict from these parts. Do not add new parts.',
+        'Keep hedging: 若 / 可能 / 未见. Do not score. Comfort stays unknown from photos.',
+        `Wearer origin=${profile.origin}. ${profile.summary}`,
+        JSON.stringify(
+          parts.map((part) => ({
+            name: part.name,
+            dimension: part.dimension,
+            visibility: part.visibility,
+            conclusion: part.assessment.conclusion,
+            unknowns: part.unknowns,
+          }))
+        ),
+      ].join('\n'),
+      timeoutMs: 20000,
+      maxTokens: 700,
+    });
+    const sum = (summary ?? {}) as Record<string, unknown>;
+    draft.title = typeof sum.title === 'string' ? sum.title : draft.title;
+    draft.overall = {
+      status:
+        sum.status === 'favorable' ||
+        sum.status === 'caution' ||
+        sum.status === 'conditional' ||
+        sum.status === 'unknown'
+          ? sum.status
+          : 'unknown',
+      verdict: typeof sum.verdict === 'string' ? sum.verdict : '待确认',
+      reason: typeof sum.reason === 'string' ? sum.reason : draft.overall.reason,
+    };
+    draft.unresolved = Array.isArray(sum.unresolved)
+      ? sum.unresolved.filter((item): item is string => typeof item === 'string')
+      : [];
+    draft.comfort = {
+      conclusion:
+        typeof sum.comfort_conclusion === 'string'
+          ? sum.comfort_conclusion
+          : draft.comfort.conclusion,
+      known: [],
+      unknowns: Array.isArray(sum.comfort_unknowns)
+        ? sum.comfort_unknowns.filter((item): item is string => typeof item === 'string')
+        : draft.comfort.unknowns,
+    };
+
+    const assessment: Assessment = sanitizeAssessment(
+      draft,
+      photosFromPayload(photos),
+      profile
+    );
+    return respData({ assessment });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'detect failed';
     return respErr(message);

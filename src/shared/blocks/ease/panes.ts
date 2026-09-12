@@ -1,4 +1,6 @@
-import type { ActivePane, Mark, Photos, Session, SideIndex } from './types';
+import type { ActivePane, Photos, Session, SideIndex } from './types';
+import { partsForSource, sourceIdForView } from './assessment';
+import type { AssessPart } from './assessment';
 
 export function availablePanes(photos: Photos): ActivePane[] {
   const panes: ActivePane[] = [];
@@ -20,12 +22,10 @@ export function paneSrc(photos: Photos, pane: ActivePane) {
   return photos.sides[pane.sideIndex] ?? null;
 }
 
-export function marksForPane(marks: Mark[], pane: ActivePane) {
-  if (pane.view !== 'side') {
-    return marks.filter((mark) => mark.view === pane.view);
-  }
-  return marks.filter(
-    (mark) => mark.view === 'side' && mark.sideIndex === pane.sideIndex
+export function partsForPane(parts: AssessPart[], pane: ActivePane) {
+  return partsForSource(
+    parts,
+    sourceIdForView(pane.view, pane.view === 'side' ? pane.sideIndex : undefined)
   );
 }
 
@@ -40,6 +40,6 @@ export function parsePaneKey(value: string): ActivePane | null {
   return null;
 }
 
-export function marksForSessionPane(session: Session, pane: ActivePane) {
-  return marksForPane(session.marks, pane);
+export function partsForSessionPane(session: Session, pane: ActivePane) {
+  return partsForPane(session.assessment.parts, pane);
 }

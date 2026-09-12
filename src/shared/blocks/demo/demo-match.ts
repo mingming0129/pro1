@@ -1,4 +1,4 @@
-import type { Finding } from '@/shared/blocks/ease/types';
+import type { AssessPart } from '@/shared/blocks/ease/assessment';
 
 import type { DemoProfile } from './demo-profile';
 
@@ -17,18 +17,23 @@ function bump(base: number, limited: boolean): BarLevel {
   return Math.min(3, Math.max(1, base + (limited ? 1 : 0))) as BarLevel;
 }
 
-export function abilityBars(
-  findings: Finding[],
+export function abilityBarsFromParts(
+  parts: AssessPart[],
   profile: DemoProfile
 ): Record<'fineMotor' | 'shoulder' | 'vision' | 'sit', BarLevel> {
-  const features = new Set(findings.map((item) => item.feature));
-  const fine =
-    features.has('小扣子') || features.has('前拉链') || features.has('袖口');
-  const shoulder = features.has('后拉链') || features.has('套头');
+  const fastening = parts.some((part) => part.dimension === 'fastening');
+  const opening = parts.some((part) => part.dimension === 'opening');
   return {
-    fineMotor: bump(fine ? 2 : 1, profile.fineMotor === 'limited'),
-    shoulder: bump(shoulder ? 2 : 1, profile.shoulder === 'limited'),
-    vision: bump(fine ? 2 : 1, profile.vision === 'limited'),
-    sit: bump(shoulder ? 2 : 1, profile.shoulder === 'limited'),
+    fineMotor: bump(fastening ? 2 : 1, profile.fineMotor === 'limited'),
+    shoulder: bump(opening ? 2 : 1, profile.shoulder === 'limited'),
+    vision: bump(fastening ? 2 : 1, profile.vision === 'limited'),
+    sit: bump(opening ? 2 : 1, profile.shoulder === 'limited'),
   };
+}
+
+export function abilityBars(
+  parts: AssessPart[],
+  profile: DemoProfile
+): Record<'fineMotor' | 'shoulder' | 'vision' | 'sit', BarLevel> {
+  return abilityBarsFromParts(parts, profile);
 }

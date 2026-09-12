@@ -1,4 +1,5 @@
-import type { Mark, Photos, Report } from '@/shared/blocks/ease/types';
+import type { Assessment } from '@/shared/blocks/ease/assessment';
+import type { Photos } from '@/shared/blocks/ease/types';
 
 import type { DemoProfile } from './demo-profile';
 
@@ -7,9 +8,8 @@ const KEY = 'unfold-demo-last-report';
 export type DemoHistoryItem = {
   at: string;
   photo: string;
-  marks: Mark[];
   photos: Photos;
-  report: Report;
+  assessment: Assessment;
   profile: DemoProfile;
 };
 
@@ -25,7 +25,9 @@ export function loadDemoHistory(): DemoHistoryItem | null {
   try {
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as DemoHistoryItem;
+    const data = JSON.parse(raw) as DemoHistoryItem;
+    if (!data?.assessment || !Array.isArray(data.assessment.parts)) return null;
+    return data;
   } catch {
     return null;
   }

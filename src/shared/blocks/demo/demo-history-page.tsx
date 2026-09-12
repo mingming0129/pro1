@@ -29,8 +29,7 @@ export function DemoHistoryPage() {
       initial={{
         photos: item.photos,
         photo: item.photo,
-        marks: item.marks,
-        report: item.report,
+        assessment: item.assessment,
         profile: item.profile,
       }}
     />

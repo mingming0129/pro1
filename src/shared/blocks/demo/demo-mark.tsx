@@ -3,62 +3,45 @@
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import type { AssessDimension, AssessPart } from '@/shared/blocks/ease/assessment';
 import { GarmentPhoto } from '@/shared/blocks/ease/garment-photo';
-import { applyFeatureTap, removeMarkPoint } from '@/shared/blocks/ease/mark-input';
-import { marksForPane } from '@/shared/blocks/ease/panes';
-import { featuresForView } from '@/shared/blocks/ease/rules';
-import type { Feature, Mark, Photos, View } from '@/shared/blocks/ease/types';
+import { addPartBox, removePart } from '@/shared/blocks/ease/part-input';
+import { partsForPane } from '@/shared/blocks/ease/panes';
+import type { Photos, View } from '@/shared/blocks/ease/types';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-const OVERLAY = '#d99544';
+const DIMENSIONS: Array<Exclude<AssessDimension, 'comfort'>> = [
+  'opening',
+  'fastening',
+  'space',
+];
 
 export function DemoMark({
   photos,
-  marks,
+  parts,
   view,
-  selectedFeature,
-  labels,
+  selectedDimension,
   onView,
-  onSelectFeature,
-  onMarks,
+  onSelectDimension,
+  onParts,
   onContinue,
   onBack,
 }: {
   photos: Photos;
-  marks: Mark[];
+  parts: AssessPart[];
   view: View;
-  selectedFeature: Feature | null;
-  labels: Record<Feature, string>;
+  selectedDimension: Exclude<AssessDimension, 'comfort'> | null;
   onView: (view: View) => void;
-  onSelectFeature: (feature: Feature | null) => void;
-  onMarks: (updater: (current: Mark[]) => Mark[]) => void;
+  onSelectDimension: (dimension: Exclude<AssessDimension, 'comfort'> | null) => void;
+  onParts: (parts: AssessPart[]) => void;
   onContinue: () => void;
   onBack: () => void;
 }) {
   const t = useTranslations('pages.demo');
-  const ease = useTranslations('pages.ease');
   const src = view === 'back' ? photos.back : photos.front;
-  const paneMarks = marksForPane(marks, { view: view === 'back' ? 'back' : 'front' });
-  const allowed = featuresForView(view);
-
-  const onBlankTap = (x: number, y: number) => {
-    if (!selectedFeature) {
-      toast.error(t('needFeature'));
-      return;
-    }
-    onMarks((current) => {
-      const result = applyFeatureTap(current, selectedFeature, view, { x, y });
-      if (result.error === 'wrongView') {
-        toast.error(ease(`wrongView.${selectedFeature}`));
-        return current;
-      }
-      if (result.zipperStarted) {
-        toast.info(t('zipperNext'));
-      }
-      return result.marks;
-    });
-  };
+  const paneParts = partsForPane(parts, { view: view === 'back' ? 'back' : 'front' });
+  const located = parts.filter((part) => part.bbox);
 
   return (
     <div>
@@ -87,32 +70,38 @@ export function DemoMark({
         {src ? (
           <GarmentPhoto
             src={src}
-            marks={paneMarks}
+            parts={paneParts}
             interactive
-            overlayColor={OVERLAY}
-            onBlankTap={onBlankTap}
-            onShapeTap={(feature, pointIndex) => {
-              onMarks((current) => removeMarkPoint(current, feature, pointIndex));
+            drawing={Boolean(selectedDimension)}
+            onBlankBox={(bbox) => {
+              if (!selectedDimension) {
+                toast.error(t('needFeature'));
+                return;
+              }
+              onParts(addPartBox(parts, selectedDimension, view, bbox));
             }}
+            onPartTap={(id) => onParts(removePart(parts, id))}
           />
         ) : null}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        {allowed.map((feature) => (
+        {DIMENSIONS.map((dimension) => (
           <button
-            key={feature}
+            key={dimension}
             type="button"
             className={cn(
               'rounded-full px-4 py-2 text-sm',
-              selectedFeature === feature
+              selectedDimension === dimension
                 ? 'bg-primary text-primary-foreground'
                 : 'border border-border bg-card'
             )}
             onClick={() =>
-              onSelectFeature(selectedFeature === feature ? null : feature)
+              onSelectDimension(
+                selectedDimension === dimension ? null : dimension
+              )
             }
           >
-            {labels[feature]}
+            {t(`dimensions.${dimension}`)}
           </button>
         ))}
       </div>
@@ -124,7 +113,7 @@ export function DemoMark({
         <Button
           type="button"
           className="rounded-xl"
-          disabled={marks.length === 0}
+          disabled={located.length === 0}
           onClick={onContinue}
         >
           {t('viewReport')}

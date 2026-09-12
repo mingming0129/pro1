@@ -7,11 +7,11 @@
   "next": "Next",
   "back": "Back",
   "seeReport": "See report",
-  "needMark": "Tap a zipper or button first",
+  "needMark": "Box an opening, fastener, or cuff first",
   "needFeature": "Tap a button below first",
   "again": "Try another top",
-  "markTitle": "Tap the hard spots",
-  "markHint": "Tap once per button. Tap the top then the bottom of a zipper to draw a line. Tap once for a neck circle. Tap each cuff for a circle. Back zippers go on the back photo.",
+  "markTitle": "Check or box the parts",
+  "markHint": "Pick opening, fastening, or space, then drag a box. Tap an existing box to remove it.",
   "zipperNext": "Tap the bottom of the zipper next",
   "buttonCount": "{n} buttons",
   "sizeLabel": "Size: {size}",
@@ -21,8 +21,8 @@
   "crashRetry": "Start over",
   "exampleFailed": "The sample top is not available right now",
   "detecting": "Looking at the top…",
-  "detectFailed": "Couldn’t see clearly. Please tap the zipper or buttons yourself.",
-  "detectEmpty": "No zipper or buttons found. Please tap them yourself.",
+  "detectFailed": "Couldn’t see clearly. Please box the opening or fasteners yourself.",
+  "detectEmpty": "No visible parts found. Please box them yourself.",
   "needFront": "Still need the front",
   "needBack": "Still need the back",
   "needJoin": ", ",
@@ -45,6 +45,17 @@
     "front": "front",
     "back": "back",
     "side": "side"
+  },
+  "dimensions": {
+    "opening": "Opening",
+    "fastening": "Fastening",
+    "space": "Space"
+  },
+  "statuses": {
+    "favorable": "Favorable",
+    "caution": "Caution",
+    "conditional": "Conditional",
+    "unknown": "Unconfirmed"
   },
   "features": {
     "后拉链": "Back zipper",

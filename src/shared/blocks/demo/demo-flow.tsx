@@ -5,15 +5,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ErrorBoundary } from '@/shared/blocks/common';
-import { detectMarks } from '@/shared/blocks/ease/detect-client';
-import { featuresForView, mergeReport } from '@/shared/blocks/ease/rules';
-import type {
-  Feature,
-  Mark,
-  Photos,
-  Report,
-  View,
-} from '@/shared/blocks/ease/types';
+import {
+  emptyAssessment,
+  hasReportableParts,
+  sanitizeAssessment,
+  type Assessment,
+} from '@/shared/blocks/ease/assessment';
+import { detectAssessment } from '@/shared/blocks/ease/detect-client';
+import type { Photos, View } from '@/shared/blocks/ease/types';
 
 import { saveDemoHistory } from './demo-history';
 import { DemoMark } from './demo-mark';
@@ -21,6 +20,7 @@ import {
   DEFAULT_DEMO_BACK,
   DEFAULT_DEMO_FRONT,
   WANG_PROFILE,
+  profileSummary,
   type AbilityKey,
   type AbilityLevel,
   type DemoProfile,
@@ -59,8 +59,7 @@ type DemoFlowProps = {
   initial?: {
     photos?: Photos;
     photo?: string;
-    marks: Mark[];
-    report: Report;
+    assessment: Assessment;
     profile: DemoProfile;
   };
 };
@@ -88,25 +87,20 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     initial?.profile ?? WANG_PROFILE
   );
   const [customOpen, setCustomOpen] = useState(false);
-  const [marks, setMarks] = useState<Mark[]>(initial?.marks ?? []);
-  const [report, setReport] = useState<Report | null>(initial?.report ?? null);
-  const [selected, setSelected] = useState<Feature | null>(
-    initial?.report.findings[0]?.feature ?? null
+  const [assessment, setAssessment] = useState<Assessment>(
+    initial?.assessment ?? emptyAssessment()
   );
-  const [selectedFeature, setSelectedFeature] = useState<Feature | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initial?.assessment.parts.find((part) => part.bbox)?.id ?? null
+  );
+  const [selectedDimension, setSelectedDimension] = useState<
+    'opening' | 'fastening' | 'space' | null
+  >(null);
   const [view, setView] = useState<View>('front');
   const [stepIndex, setStepIndex] = useState(0);
   const photosRef = useRef(photos);
   const timersRef = useRef<{ interval?: number; timeout?: number }>({});
   photosRef.current = photos;
-
-  const labels = {
-    后拉链: ease('features.后拉链'),
-    前拉链: ease('features.前拉链'),
-    小扣子: ease('features.小扣子'),
-    套头: ease('features.套头'),
-    袖口: ease('features.袖口'),
-  } as Record<Feature, string>;
 
   useEffect(() => {
     return () => {
@@ -120,20 +114,15 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     };
   }, []);
 
-  const changeView = (next: View) => {
-    setView(next);
-    setSelectedFeature((current) =>
-      current && featuresForView(next).includes(current) ? current : null
-    );
-  };
-
   const onSlot = (slot: 'front' | 'back', url: string) => {
     setPhotos((current) => {
       revokeIfBlob(current[slot]);
       return { ...current, [slot]: url };
     });
-    setMarks((current) => current.filter((mark) => mark.view !== slot));
-    setReport(null);
+    setAssessment((current) => ({
+      ...current,
+      parts: current.parts.filter((part) => part.source_id !== slot),
+    }));
   };
 
   const startScan = async () => {
@@ -143,7 +132,7 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     }
     setScreen('scan');
     setStepIndex(0);
-    setMarks([]);
+    setAssessment(emptyAssessment());
     setView('front');
     const started = Date.now();
     const tick = window.setInterval(() => {
@@ -151,14 +140,23 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     }, 800);
     timersRef.current.interval = tick;
 
-    let nextMarks: Mark[] = [];
+    let next = emptyAssessment({
+      origin: 'demo',
+      summary: profileSummary(profile, locale),
+    });
     try {
-      nextMarks = await detectMarks(photos);
-      if (nextMarks.length === 0) {
+      next = await detectAssessment(photos, {
+        origin: 'demo',
+        summary: profileSummary(profile, locale),
+      });
+      if (!hasReportableParts(next)) {
         toast.error(ease('detectEmpty'));
       }
     } catch {
-      nextMarks = [];
+      next = emptyAssessment({
+        origin: 'demo',
+        summary: profileSummary(profile, locale),
+      });
       toast.error(ease('detectFailed'));
     }
 
@@ -167,25 +165,28 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
       window.clearInterval(tick);
       timersRef.current.interval = undefined;
       setStepIndex(3);
-      setMarks(nextMarks);
+      setAssessment(next);
+      setSelectedId(next.parts.find((part) => part.bbox)?.id ?? null);
       setScreen('mark');
     }, wait);
   };
 
   const openReport = () => {
-    const nextReport = mergeReport(marks, photos);
-    setReport(nextReport);
-    setSelected(nextReport?.findings[0]?.feature ?? null);
-    if (!nextReport) {
+    const next = sanitizeAssessment(assessment, photos, {
+      origin: 'demo',
+      summary: profileSummary(profile, locale),
+    });
+    if (!hasReportableParts(next)) {
       toast.info(t('needMark'));
       return;
     }
+    setAssessment(next);
+    setSelectedId(next.parts.find((part) => part.bbox)?.id ?? null);
     saveDemoHistory({
       at: new Date().toISOString(),
       photo: photos.front ?? DEFAULT_DEMO_FRONT,
-      marks,
       photos,
-      report: nextReport,
+      assessment: next,
       profile,
     });
     setScreen('report');
@@ -195,12 +196,12 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     return (
       <DemoScan
         photos={photos}
-        marks={marks}
+        parts={assessment.parts}
         view={view}
         profile={profile}
         locale={locale}
         stepIndex={stepIndex}
-        onView={changeView}
+        onView={setView}
         onContinue={() => setScreen('mark')}
       />
     );
@@ -210,13 +211,14 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     return (
       <DemoMark
         photos={photos}
-        marks={marks}
+        parts={assessment.parts}
         view={view === 'side' ? 'front' : view}
-        selectedFeature={selectedFeature}
-        labels={labels}
-        onView={changeView}
-        onSelectFeature={setSelectedFeature}
-        onMarks={setMarks}
+        selectedDimension={selectedDimension}
+        onView={setView}
+        onSelectDimension={setSelectedDimension}
+        onParts={(parts) =>
+          setAssessment((current) => ({ ...current, parts }))
+        }
         onContinue={openReport}
         onBack={() => {
           setScreen('setup');
@@ -226,16 +228,14 @@ function DemoFlowInner({ initial }: DemoFlowProps) {
     );
   }
 
-  if (screen === 'report' && report) {
+  if (screen === 'report') {
     return (
       <DemoReportView
         photos={photos}
-        marks={marks}
-        report={report}
+        assessment={assessment}
         profile={profile}
-        labels={labels}
-        selected={selected}
-        onSelect={setSelected}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
         onRetry={() => {
           setScreen('setup');
           setStepIndex(0);

@@ -3,75 +3,61 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 
+import {
+  ASSESS_COLORS,
+  locatedParts,
+  type Assessment,
+  type AssessPart,
+} from '@/shared/blocks/ease/assessment';
 import { GarmentPhoto } from '@/shared/blocks/ease/garment-photo';
-import { marksForPane } from '@/shared/blocks/ease/panes';
-import type { Feature, Finding, Mark, Photos, Report } from '@/shared/blocks/ease/types';
+import { partsForPane } from '@/shared/blocks/ease/panes';
+import type { Photos } from '@/shared/blocks/ease/types';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-import {
-  dressOrder,
-  joinLabels,
-  priorityOrder,
-  wearerLimitedFor,
-} from './demo-detail';
-import { abilityBars, matchNeedKey } from './demo-match';
+import { abilityBarsFromParts, matchNeedKey } from './demo-match';
 import { profileSummary, type DemoProfile } from './demo-profile';
-
-const OVERLAY = '#d99544';
 
 function Pane({
   label,
   src,
-  marks,
-  active,
+  parts,
+  selectedId,
 }: {
   label: string;
   src: string | null;
-  marks: Mark[];
-  active: boolean;
+  parts: AssessPart[];
+  selectedId: string | null;
 }) {
   if (!src) return null;
   return (
     <figure>
       <figcaption className="mb-2 text-sm font-medium">{label}</figcaption>
-      <div
-        className={cn(
-          'overflow-hidden rounded-2xl border bg-card',
-          active ? 'border-primary' : 'border-border'
-        )}
-      >
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <GarmentPhoto
           src={src}
-          marks={marks}
+          parts={parts}
           interactive={false}
-          overlayColor={OVERLAY}
+          selectedId={selectedId}
         />
       </div>
     </figure>
   );
 }
 
-function FindingCard({
-  finding,
+function PartCard({
+  part,
   index,
   open,
-  labels,
-  profile,
   onSelect,
 }: {
-  finding: Finding;
+  part: AssessPart;
   index: number;
   open: boolean;
-  labels: Record<Feature, string>;
-  profile: DemoProfile;
-  onSelect: (feature: Feature) => void;
+  onSelect: (id: string) => void;
 }) {
   const t = useTranslations('pages.demo');
-  const ease = useTranslations('pages.ease');
-  const size = finding.size ?? 'ok';
-  const hit = wearerLimitedFor(finding.feature, profile);
-
+  const display = part.display;
   return (
     <button
       type="button"
@@ -79,46 +65,33 @@ function FindingCard({
         'w-full rounded-xl border p-4 text-left',
         open ? 'border-primary bg-secondary/40' : 'border-border bg-card'
       )}
-      onClick={() => onSelect(finding.feature)}
+      onClick={() => onSelect(part.id)}
     >
       <div className="flex flex-wrap items-center gap-2">
+        <span
+          className="size-2.5 rounded-full"
+          style={{ background: ASSESS_COLORS[part.assessment.status] }}
+        />
         <p className="font-medium">
-          {index + 1} {labels[finding.feature]}
+          {index + 1} {part.name}
         </p>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-          {t(`views.${finding.view}`)}
+          {t(`dimensions.${part.dimension}`)}
         </span>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-          {ease(`difficulty.${finding.difficulty}`)}
-        </span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-          {ease(`size.${size}`)}
+          {t(`statuses.${part.assessment.status}`)}
         </span>
       </div>
-      <p className="mt-2 text-sm">
-        {t('actionsLabel')}：{t(`actions.${finding.feature}`)}
-      </p>
-      {finding.feature === '小扣子' && finding.count > 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('countButtons', { n: finding.count })}
-        </p>
-      ) : null}
-      {finding.feature === '袖口' && finding.count > 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('countCuffs', { n: finding.count })}
-        </p>
-      ) : null}
-      <p className="mt-3 text-sm leading-relaxed">{t(`how.${finding.feature}`)}</p>
-      <p className="mt-2 text-sm leading-relaxed">
-        <span className="text-muted-foreground">{t('wearerLabel')}：</span>
-        {hit ? t(`wearerHit.${finding.feature}`) : t(`wearerOk.${finding.feature}`)}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{hit ? t('hitYes') : t('hitNo')}</p>
-      <p className="mt-3 text-sm">
-        {t('sizeAdjustLabel')}：{ease(`sizeAdjust.${finding.feature}.${size}`)}
+      <p className="mt-3 text-sm leading-relaxed">
+        <span className="text-muted-foreground">{t('visibleLabel')}：</span>
+        {display?.observation ?? part.observations[0] ?? '—'}
       </p>
       <p className="mt-2 text-sm leading-relaxed">
-        {t('afterChangeLabel')}：{t(`afterChange.${finding.feature}`)}
+        <span className="text-muted-foreground">{t('judgmentLabel')}：</span>
+        {display?.judgment ?? part.assessment.conclusion}
+      </p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {t('unknownLabel')}：{display?.unknown ?? part.follow_up}
       </p>
     </button>
   );
@@ -126,40 +99,32 @@ function FindingCard({
 
 export function DemoReportView({
   photos,
-  marks,
-  report,
+  assessment,
   profile,
-  labels,
-  selected,
+  selectedId,
   onSelect,
   onRetry,
   onEditMarks,
 }: {
   photos: Photos;
-  marks: Mark[];
-  report: Report;
+  assessment: Assessment;
   profile: DemoProfile;
-  labels: Record<Feature, string>;
-  selected: Feature | null;
-  onSelect: (feature: Feature) => void;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
   onRetry: () => void;
   onEditMarks: () => void;
 }) {
   const t = useTranslations('pages.demo');
-  const ease = useTranslations('pages.ease');
   const locale = useLocale();
-  const bars = abilityBars(report.findings, profile);
+  const located = locatedParts(assessment);
+  const bars = abilityBarsFromParts(located, profile);
   const needKey = matchNeedKey(profile);
-  const summary =
-    report.title === 'hard' ? t('summaryHard') : t('summaryMid');
-  const selectedView =
-    report.findings.find((item) => item.feature === selected)?.view ?? 'front';
-  const process = dressOrder(report.findings);
-  const tasks = priorityOrder(report.findings);
-  const found = joinLabels(
-    report.findings.map((item) => labels[item.feature]),
-    locale
-  );
+  const selected =
+    located.find((part) => part.id === selectedId) ?? located[0] ?? null;
+  const selectedSource = selected?.source_id ?? 'front';
+  const buyNotes = located
+    .filter((part) => part.assessment.status !== 'favorable')
+    .map((part) => part.follow_up);
 
   return (
     <div>
@@ -174,14 +139,11 @@ export function DemoReportView({
           {t('aiTag')}
         </span>
       </div>
-      <h2 className="mt-6 font-serif text-2xl text-primary">{summary}</h2>
+      <h2 className="mt-6 font-serif text-2xl text-primary">
+        {assessment.overall.verdict}
+      </h2>
       <div className="mt-3 max-w-3xl space-y-3 text-[16px] leading-relaxed text-muted-foreground">
-        <p>
-          {t(report.title === 'hard' ? 'summaryHardBody' : 'summaryMidBody', {
-            name: profile.name,
-          })}
-        </p>
-        <p>{t('foundList', { items: found })}</p>
+        <p>{assessment.overall.reason}</p>
         <p>
           {t('wearerIntro', {
             name: profile.name,
@@ -197,30 +159,26 @@ export function DemoReportView({
           <Pane
             label={t('views.front')}
             src={photos.front}
-            marks={marksForPane(marks, { view: 'front' })}
-            active={selectedView === 'front'}
+            parts={partsForPane(assessment.parts, { view: 'front' })}
+            selectedId={selectedSource === 'front' ? selectedId : null}
           />
           <Pane
             label={t('views.back')}
             src={photos.back}
-            marks={marksForPane(marks, { view: 'back' })}
-            active={selectedView === 'back'}
+            parts={partsForPane(assessment.parts, { view: 'back' })}
+            selectedId={selectedSource === 'back' ? selectedId : null}
           />
         </div>
         <div>
-          <p className="font-medium">
-            {t('detected', { n: report.findings.length })}
-          </p>
+          <p className="font-medium">{t('detected', { n: located.length })}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t('calloutHint')}</p>
           <div className="mt-3 space-y-3">
-            {report.findings.map((finding, index) => (
-              <FindingCard
-                key={finding.feature}
-                finding={finding}
+            {located.map((part, index) => (
+              <PartCard
+                key={part.id}
+                part={part}
                 index={index}
-                open={selected === finding.feature || (!selected && index === 0)}
-                labels={labels}
-                profile={profile}
+                open={selected?.id === part.id}
                 onSelect={onSelect}
               />
             ))}
@@ -232,17 +190,17 @@ export function DemoReportView({
         <h3 className="font-serif text-xl text-primary">{t('processTitle')}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{t('processLead')}</p>
         <ol className="mt-4 space-y-3">
-          {process.map((finding, index) => (
-            <li key={finding.feature} className="flex gap-3 text-sm leading-relaxed">
+          {located.map((part, index) => (
+            <li key={part.id} className="flex gap-3 text-sm leading-relaxed">
               <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
                 {index + 1}
               </span>
               <div>
                 <p className="font-medium">
-                  {labels[finding.feature]} · {t(`views.${finding.view}`)}
+                  {part.name} · {t(`dimensions.${part.dimension}`)}
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  {t(`actions.${finding.feature}`)}。{t(`how.${finding.feature}`)}
+                  {part.required_actions.join('；') || part.assessment.reason}
                 </p>
               </div>
             </li>
@@ -251,26 +209,25 @@ export function DemoReportView({
       </section>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-5">
-        <h3 className="font-serif text-xl text-primary">{t('priorityTitle')}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{t('priorityLead')}</p>
-        <ol className="mt-4 space-y-4">
-          {tasks.map((finding, index) => {
-            const size = finding.size ?? 'ok';
-            return (
-              <li key={finding.feature} className="text-sm leading-relaxed">
-                <p className="font-medium">
-                  {t('taskN', { n: index + 1 })} · {labels[finding.feature]} ·{' '}
-                  {ease(`difficulty.${finding.difficulty}`)} · {ease(`size.${size}`)}
-                </p>
-                <p className="mt-1">{ease(`sizeAdjust.${finding.feature}.${size}`)}</p>
-                <p className="mt-1 text-muted-foreground">
-                  {t(`buyLong.${finding.feature}`)}
-                </p>
-              </li>
-            );
-          })}
-        </ol>
+        <h3 className="font-serif text-xl text-primary">{t('comfortTitle')}</h3>
+        <p className="mt-2 text-sm leading-relaxed">{assessment.comfort.conclusion}</p>
+        {assessment.comfort.unknowns.length > 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t('unknownLabel')}：{assessment.comfort.unknowns.join('、')}
+          </p>
+        ) : null}
       </section>
+
+      {assessment.unresolved.length > 0 ? (
+        <section className="mt-6 rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-serif text-xl text-primary">{t('unresolvedTitle')}</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+            {assessment.unresolved.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
         <section className="rounded-xl border border-border bg-card p-4">
@@ -309,10 +266,10 @@ export function DemoReportView({
         <section className="rounded-xl border border-border bg-card p-4">
           <h3 className="font-medium">{t('buyTitle')}</h3>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed">
-            {tasks.map((finding) => (
-              <li key={finding.feature} className="flex gap-2">
+            {buyNotes.map((note) => (
+              <li key={note} className="flex gap-2">
                 <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span>{t(`buyLong.${finding.feature}`)}</span>
+                <span>{note}</span>
               </li>
             ))}
           </ul>
