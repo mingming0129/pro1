@@ -1,0 +1,13 @@
+interface:
+  display_name: 上衣穿脱评估
+  short_description: 识别上衣可见结构，标注穿脱难点，结合身体能力给出判断与待确认项
+  default_prompt: 使用 $assess-top-dressing 分析这件上衣，标注开口、扣件和活动空间，给出有证据的穿脱判断与待确认项。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
